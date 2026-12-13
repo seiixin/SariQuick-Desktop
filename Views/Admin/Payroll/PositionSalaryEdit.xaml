@@ -16,12 +16,40 @@
                     Command="{Binding DataContext.CloseCommand, ElementName=Root}"/>
     </UserControl.InputBindings>
 
-    <Border Style="{StaticResource CardBorder}" Width="520" VerticalAlignment="Center" HorizontalAlignment="Center">
+    <Border Style="{StaticResource CardBorder}" Width="680" VerticalAlignment="Center" HorizontalAlignment="Center">
         <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="580">
             <StackPanel>
-                <TextBlock Text="Positions &amp; Salaries"
-                           FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"
-                           Margin="0,0,0,20" TextAlignment="Center"/>
+                <!-- Reference modal header: soft slate band, briefcase icon, title, subtitle and close action. -->
+                <Border Background="#F8FAFC"
+                        BorderBrush="#E2E8F0" BorderThickness="0,0,0,1"
+                        Padding="20,16" Margin="-20,-20,-20,20">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Width="34" Height="34" CornerRadius="8"
+                                Background="#1E293B" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE821;" FontFamily="Segoe MDL2 Assets"
+                                       FontSize="15" Foreground="#FFFFFF"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="Positions &amp; Salary Rates"
+                                       FontSize="18" FontWeight="Bold"
+                                       Foreground="#0F172A"/>
+                            <TextBlock Text="Configure standard daily and semi-monthly rates used in payroll calculations."
+                                       FontSize="11" Foreground="#64748B" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="×"
+                                Command="{Binding CloseCommand}"
+                                Style="{StaticResource IconButton}"
+                                FontSize="20" Foreground="#94A3B8"
+                                Width="30" Height="30" VerticalAlignment="Top"
+                                ToolTip="Close"/>
+                    </Grid>
+                </Border>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,16">
                     <Button Content="Reload" Command="{Binding ReloadCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"/>
@@ -30,7 +58,7 @@
                 </StackPanel>
 
                 <TextBlock Text="Tip: Type a Position and Daily Rate below. Use Save to persist to DB."
-                           Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,16"/>
+                           Foreground="#64748B" Margin="0,0,0,16"/>
 
                 <DataGrid x:Name="RatesGrid"
                           ItemsSource="{Binding Rates}"

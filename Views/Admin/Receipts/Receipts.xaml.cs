@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using SihyuPOSPayroll.Models;
 using SihyuPOSPayroll.ViewModels;
 
 namespace SihyuPOSPayroll.Views.Admin.Receipts
@@ -70,6 +71,13 @@ namespace SihyuPOSPayroll.Views.Admin.Receipts
 
         private static void ApplyReceiptRowVisual(DataGridRow row)
         {
+            if (row.Item is ReceiptsModel { IsVoided: true })
+            {
+                row.Background = new SolidColorBrush(Color.FromRgb(255, 241, 242));
+                row.Foreground = new SolidColorBrush(Color.FromRgb(159, 18, 57));
+                return;
+            }
+
             var isOpen = row.DetailsVisibility == Visibility.Visible;
             if (isOpen || row.IsSelected)
             {

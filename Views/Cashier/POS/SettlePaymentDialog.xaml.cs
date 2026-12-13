@@ -23,23 +23,40 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
 
         // ── State ─────────────────────────────────────────────────────────────
         private readonly decimal _total;
+        private readonly bool _ledgerMode;
         private string _numpadBuffer = "0";
 
         // ── Constructor ───────────────────────────────────────────────────────
         private bool _initialized = false;
 
         public SettlePaymentDialog(decimal total, int orderId)
+            : this(total, $"Order #{orderId}", false)
+        {
+        }
+
+        /// <summary>Creates the same payment surface for an Utang collection.</summary>
+        public SettlePaymentDialog(decimal balance, string borrowerName)
+            : this(balance, borrowerName, true)
+        {
+        }
+
+        private SettlePaymentDialog(decimal total, string subtitle, bool ledgerMode)
         {
             InitializeComponent();
             _initialized = true;
 
             _total = total;
+            _ledgerMode = ledgerMode;
 
-            SubtitleText.Text    = $"Order #{orderId}";
+            SubtitleText.Text    = subtitle;
             TotalText.Text       = $"\u20b1{total:N2}";
             PaidText.Text        = $"\u20b1{total:N2}";
             NumpadDisplay.Text   = "0";
             CashReceivedBox.Text = "0";
+            if (_ledgerMode)
+                ConfigureLedgerMode();
+            else
+                LoadBorrowers();
 
             RefreshChange(0m);
 
@@ -62,6 +79,19 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
             PreviewKeyDown += Dialog_PreviewKeyDown;
         }
 
+        private void ConfigureLedgerMode()
+        {
+            RbCredit.Visibility = Visibility.Collapsed;
+            BorrowerPanel.Visibility = Visibility.Collapsed;
+            PrintBtn.Visibility = Visibility.Collapsed;
+            TotalLabel.Text = "Outstanding Balance";
+            CashReceivedLabel.Text = "Amount Paid";
+            PaidLabel.Text = "Remaining Balance";
+            PaidText.Text = $"\u20b10.00";
+            SaveBtn.Margin = new Thickness(0);
+            SaveBtn.IsEnabled = true;
+        }
+
         private void Dialog_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             switch (e.Key)
@@ -70,15 +100,15 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
                     // If focus is inside the Cash Received TextBox, Enter first
                     // commits the numpad buffer, then triggers Print on second press.
                     // Simpler: always trigger Print (cashier confirms with Enter).
-                    if (SaveBtn.IsEnabled)
+                    if (_ledgerMode || SaveBtn.IsEnabled)
                     {
                         e.Handled = true;
-                        Close(printReceipt: true);
+                        Close(printReceipt: !_ledgerMode);
                     }
                     break;
 
                 case Key.F4:
-                    if (SaveBtn.IsEnabled)
+                    if (_ledgerMode || SaveBtn.IsEnabled)
                     {
                         e.Handled = true;
                         Close(printReceipt: false);
@@ -101,26 +131,88 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
             // complete.
             if (!_initialized) return;
 
-            if (CustomerNameBox != null)
-                CustomerNameBox.Visibility = SelectedPaymentMethod() == "Credit"
+            if (BorrowerPanel != null)
+                BorrowerPanel.Visibility = SelectedPaymentMethod() == "Credit"
                     ? Visibility.Visible : Visibility.Collapsed;
             ApplyPaymentMethodDefaults();
             RefreshChange(ParseCashReceived());
         }
 
+        private void LoadBorrowers()
+        {
+            BorrowerSelect.Items.Clear();
+            BorrowerSelect.Items.Add("Other");
+
+            foreach (var customer in new Services.CustomerService().GetAll())
+            {
+                if (!string.IsNullOrWhiteSpace(customer.Name))
+                    BorrowerSelect.Items.Add(customer.Name);
+            }
+
+            BorrowerSelect.SelectedIndex = 0;
+        }
+
+        private void BorrowerSelect_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_initialized || BorrowerSelect.SelectedItem is not string selected)
+                return;
+
+            bool isOther = selected == "Other";
+            OtherBorrowerPanel.Visibility = isOther ? Visibility.Visible : Visibility.Collapsed;
+
+            if (isOther)
+            {
+                CustomerNameBox.Clear();
+                CustomerNameBox.Focus();
+            }
+            else
+            {
+                CustomerNameBox.Text = selected;
+            }
+        }
+
         private void ApplyPaymentMethodDefaults()
         {
             var method = SelectedPaymentMethod();
-            var isCash = method == "Cash";
 
-            // Cash requires manual tender entry. GCash, Online Banking, and
-            // Credit are automatically settled at the exact order total.
-            CashReceivedBox.IsReadOnly = !isCash;
-            if (!isCash)
+            if (_ledgerMode)
+            {
+                // Cash collections may be partial. Electronic tenders start at the
+                // complete outstanding balance, but remain editable for partial
+                // collections when the actual payment is lower.
+                var electronicTender = method is "GCash" or "Online Banking";
+                CashReceivedBox.IsReadOnly = false;
+                if (electronicTender)
+                {
+                    CashReceivedBox.Text = _total.ToString("0.00", CultureInfo.InvariantCulture);
+                    _numpadBuffer = CashReceivedBox.Text;
+                    NumpadDisplay.Text = _numpadBuffer;
+                }
+                else
+                {
+                    CashReceivedBox.Text = "0";
+                    _numpadBuffer = "0";
+                    NumpadDisplay.Text = "0";
+                }
+                return;
+            }
+
+            var acceptsManualPayment = method == "Cash" || method == "Credit";
+
+            // Cash and Utang accept an optional manual amount. GCash and
+            // Online Banking are automatically settled at the exact total.
+            CashReceivedBox.IsReadOnly = !acceptsManualPayment;
+            if (!acceptsManualPayment)
             {
                 CashReceivedBox.Text = _total.ToString("0.00", CultureInfo.InvariantCulture);
                 _numpadBuffer = CashReceivedBox.Text;
                 NumpadDisplay.Text = _numpadBuffer;
+            }
+            else if (method == "Credit")
+            {
+                CashReceivedBox.Text = "0";
+                _numpadBuffer = "0";
+                NumpadDisplay.Text = "0";
             }
             else
             {
@@ -134,6 +226,7 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
         {
             if (RbGcash.IsChecked  == true) return "GCash";
             if (RbOnline.IsChecked == true) return "Online Banking";
+            if (RbCredit.IsChecked == true) return "Credit";
             return "Cash";
         }
 
@@ -157,6 +250,32 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
         {
             if (!_initialized) return;
 
+            if (_ledgerMode)
+            {
+                if (!decimal.TryParse(CashReceivedBox.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out var collection))
+                    collection = 0m;
+
+                _numpadBuffer = string.IsNullOrWhiteSpace(CashReceivedBox.Text) ? "0" : CashReceivedBox.Text;
+                NumpadDisplay.Text = _numpadBuffer;
+                ChangeText.Text = "\u20b10.00";
+                ChangeText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x10, 0xB9, 0x81));
+                InsufficientWarning.Visibility = Visibility.Collapsed;
+                SaveBtn.IsEnabled = true;
+                PrintBtn.IsEnabled = false;
+                return;
+            }
+
+            if (SelectedPaymentMethod() == "Credit")
+            {
+                // Utang is always allowed. Only the unpaid balance is posted
+                // to the borrower's ledger when the order is saved.
+                ChangeText.Text = "₱0.00";
+                InsufficientWarning.Visibility = Visibility.Collapsed;
+                SaveBtn.IsEnabled = true;
+                PrintBtn.IsEnabled = true;
+                return;
+            }
+
             if (SelectedPaymentMethod() != "Cash")
             {
                 RefreshChange(_total);
@@ -178,6 +297,16 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
         private void RefreshChange(decimal cashReceived)
         {
             if (!_initialized) return;
+
+            if (_ledgerMode)
+            {
+                ChangeText.Text = "\u20b10.00";
+                ChangeText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x10, 0xB9, 0x81));
+                InsufficientWarning.Visibility = Visibility.Collapsed;
+                SaveBtn.IsEnabled = true;
+                PrintBtn.IsEnabled = false;
+                return;
+            }
 
             if (SelectedPaymentMethod() != "Cash")
             {
@@ -266,19 +395,45 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
         private void Close(bool printReceipt)
         {
             var paymentMethod = SelectedPaymentMethod();
+            if (_ledgerMode)
+            {
+                CashReceivedBox.Text = _numpadBuffer;
+            }
+
             if (!decimal.TryParse(CashReceivedBox.Text,
                     NumberStyles.Number, CultureInfo.InvariantCulture, out decimal cash))
                 cash = _total;
 
+            if (_ledgerMode)
+            {
+                if (cash <= 0m || cash > _total)
+                {
+                    MessageBox.Show("Enter an amount greater than zero and no more than the outstanding balance.", "Invalid Payment", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    CashReceivedBox.Focus();
+                    return;
+                }
+
+                DialogClosed?.Invoke(this, new SettlePaymentResult
+                {
+                    PaymentMethod = paymentMethod,
+                    CustomerName = SubtitleText.Text,
+                    Total = _total,
+                    CashReceived = cash,
+                    Remarks = RemarksBox.Text.Trim(),
+                    PrintReceipt = false
+                });
+                return;
+            }
+
             if (paymentMethod == "Credit")
-                cash = 0m;
+                cash = Math.Min(Math.Max(cash, 0m), _total);
             else if (paymentMethod != "Cash")
                 cash = _total;
 
             if (paymentMethod == "Credit" && string.IsNullOrWhiteSpace(CustomerNameBox.Text))
             {
-                MessageBox.Show("Enter the customer's name for a credit sale.", "Credit Sale", MessageBoxButton.OK, MessageBoxImage.Warning);
-                CustomerNameBox.Focus();
+                MessageBox.Show("Select a borrower or add a borrower name to the Credit Ledger.", "Utang", MessageBoxButton.OK, MessageBoxImage.Warning);
+                BorrowerSelect.Focus();
                 return;
             }
 

@@ -214,7 +214,7 @@ namespace SihyuPOSPayroll.ViewModels
             });
             root.Children.Add(new TextBlock
             {
-                Text = "You are still using a default admin email or password. For security, change both before using SariQuick in production.",
+                Text = "You are still using the default admin email and password. For security, change at least one before using SariQuick in production.",
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 14,
                 Foreground = new SolidColorBrush(Color.FromRgb(55, 65, 81)),

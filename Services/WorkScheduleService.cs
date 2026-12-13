@@ -11,13 +11,13 @@ namespace SihyuPOSPayroll.Services
 {
     public class WorkScheduleService
     {
-        // Constructor kept for interface compatibility — connection string ignored,
+        // Constructor kept for interface compatibility â€” connection string ignored,
         // all data comes from SQLite via SqliteConnectionFactory.
         public WorkScheduleService(string? connectionString = null) { }
 
         public string? LastError { get; private set; }
 
-        // ── Schema ────────────────────────────────────────────────────────────
+        // â”€â”€ Schema â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         // The work_schedule table is created by AuthSchemaInitializer (EmployeeTables).
 
         public bool TryEnsureSchema()
@@ -32,10 +32,16 @@ namespace SihyuPOSPayroll.Services
                         id         INTEGER PRIMARY KEY AUTOINCREMENT,
                         label      TEXT    NOT NULL UNIQUE,
                         days_mask  INTEGER NOT NULL DEFAULT 0,
+                        shift_type TEXT    NOT NULL DEFAULT 'Morning',
+                        start_time TEXT    NOT NULL DEFAULT '09:00',
+                        end_time   TEXT    NOT NULL DEFAULT '17:00',
                         is_active  INTEGER NOT NULL DEFAULT 1,
                         updated_at TEXT    NOT NULL DEFAULT (datetime('now'))
                     );";
                 cmd.ExecuteNonQuery();
+                EnsureColumn(conn, "shift_type", "TEXT NOT NULL DEFAULT 'Morning'");
+                EnsureColumn(conn, "start_time", "TEXT NOT NULL DEFAULT '09:00'");
+                EnsureColumn(conn, "end_time", "TEXT NOT NULL DEFAULT '17:00'");
                 return true;
             }
             catch (Exception ex) { LastError = ex.Message; return false; }
@@ -88,7 +94,7 @@ namespace SihyuPOSPayroll.Services
             catch (Exception ex) { LastError = ex.Message; return false; }
         }
 
-        // ── Read ──────────────────────────────────────────────────────────────
+        // â”€â”€ Read â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         public ObservableCollection<WorkScheduleModel> Load()
         {
@@ -99,7 +105,7 @@ namespace SihyuPOSPayroll.Services
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
-                    SELECT id, label, days_mask, is_active, updated_at
+                    SELECT id, label, days_mask, shift_type, start_time, end_time, is_active, updated_at
                     FROM   work_schedule ORDER BY label ASC;";
                 using var r = cmd.ExecuteReader();
                 while (r.Read()) list.Add(Map(r));
@@ -116,7 +122,7 @@ namespace SihyuPOSPayroll.Services
             {
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
                 using var cmd  = conn.CreateCommand();
-                cmd.CommandText = "SELECT id, label, days_mask, is_active, updated_at FROM work_schedule"
+                cmd.CommandText = "SELECT id, label, days_mask, shift_type, start_time, end_time, is_active, updated_at FROM work_schedule"
                                 + (onlyActive ? " WHERE is_active = 1" : "")
                                 + " ORDER BY label ASC;";
                 using var r = cmd.ExecuteReader();
@@ -150,7 +156,7 @@ namespace SihyuPOSPayroll.Services
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
-                    SELECT id, label, days_mask, is_active, updated_at
+                    SELECT id, label, days_mask, shift_type, start_time, end_time, is_active, updated_at
                     FROM   work_schedule WHERE id = @id LIMIT 1;";
                 cmd.Parameters.AddWithValue("@id", id);
                 using var r = cmd.ExecuteReader();
@@ -168,7 +174,7 @@ namespace SihyuPOSPayroll.Services
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
-                    SELECT id, label, days_mask, is_active, updated_at
+                    SELECT id, label, days_mask, shift_type, start_time, end_time, is_active, updated_at
                     FROM   work_schedule WHERE label = @l COLLATE NOCASE LIMIT 1;";
                 cmd.Parameters.AddWithValue("@l", label.Trim());
                 using var r = cmd.ExecuteReader();
@@ -194,7 +200,7 @@ namespace SihyuPOSPayroll.Services
             catch (Exception ex) { LastError = ex.Message; return null; }
         }
 
-        // ── Write ─────────────────────────────────────────────────────────────
+        // â”€â”€ Write â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         /// <summary>
         /// Upserts all items by label and deletes any rows not in the provided list.
@@ -212,6 +218,9 @@ namespace SihyuPOSPayroll.Services
                     return new WorkScheduleModel
                     {
                         Label     = lbl,
+                        ShiftType = x.ShiftType,
+                        StartTime = x.StartTime,
+                        EndTime   = x.EndTime,
                         UpdatedAt = x.UpdatedAt == default ? DateTime.Now : x.UpdatedAt,
                         IsActive  = x.IsActive,
                         Mon = x.Mon, Tue = x.Tue, Wed = x.Wed,
@@ -233,14 +242,20 @@ namespace SihyuPOSPayroll.Services
                     cmd.Transaction = tx;
                     // INSERT OR REPLACE keeps the UNIQUE(label) constraint satisfied
                     cmd.CommandText = @"
-                        INSERT INTO work_schedule (label, days_mask, is_active, updated_at)
-                        VALUES (@l, @m, @a, @u)
+                        INSERT INTO work_schedule (label, days_mask, shift_type, start_time, end_time, is_active, updated_at)
+                        VALUES (@l, @m, @s, @st, @et, @a, @u)
                         ON CONFLICT(label) DO UPDATE SET
                             days_mask  = excluded.days_mask,
+                            shift_type = excluded.shift_type,
+                            start_time = excluded.start_time,
+                            end_time   = excluded.end_time,
                             is_active  = excluded.is_active,
                             updated_at = excluded.updated_at;";
                     cmd.Parameters.AddWithValue("@l", it.Label);
                     cmd.Parameters.AddWithValue("@m", it.ToDaysMask());
+                    cmd.Parameters.AddWithValue("@s", it.ShiftType);
+                    cmd.Parameters.AddWithValue("@st", it.StartTime.ToString(@"hh\:mm"));
+                    cmd.Parameters.AddWithValue("@et", it.EndTime.ToString(@"hh\:mm"));
                     cmd.Parameters.AddWithValue("@a", it.IsActive ? 1 : 0);
                     cmd.Parameters.AddWithValue("@u", (it.UpdatedAt == default ? DateTime.Now : it.UpdatedAt).ToString("yyyy-MM-dd HH:mm:ss"));
                     cmd.ExecuteNonQuery();
@@ -291,14 +306,20 @@ namespace SihyuPOSPayroll.Services
                 {
                     cmd.Transaction  = tx;
                     cmd.CommandText  = @"
-                        INSERT INTO work_schedule (label, days_mask, is_active, updated_at)
-                        VALUES (@l, @m, @a, @u)
+                        INSERT INTO work_schedule (label, days_mask, shift_type, start_time, end_time, is_active, updated_at)
+                        VALUES (@l, @m, @s, @st, @et, @a, @u)
                         ON CONFLICT(label) DO UPDATE SET
                             days_mask  = excluded.days_mask,
+                            shift_type = excluded.shift_type,
+                            start_time = excluded.start_time,
+                            end_time   = excluded.end_time,
                             is_active  = excluded.is_active,
                             updated_at = excluded.updated_at;";
                     cmd.Parameters.AddWithValue("@l", label);
                     cmd.Parameters.AddWithValue("@m", item.ToDaysMask());
+                    cmd.Parameters.AddWithValue("@s", item.ShiftType);
+                    cmd.Parameters.AddWithValue("@st", item.StartTime.ToString(@"hh\:mm"));
+                    cmd.Parameters.AddWithValue("@et", item.EndTime.ToString(@"hh\:mm"));
                     cmd.Parameters.AddWithValue("@a", item.IsActive ? 1 : 0);
                     cmd.Parameters.AddWithValue("@u", (item.UpdatedAt == default ? DateTime.Now : item.UpdatedAt).ToString("yyyy-MM-dd HH:mm:ss"));
                     cmd.ExecuteNonQuery();
@@ -323,7 +344,7 @@ namespace SihyuPOSPayroll.Services
             }
         }
 
-        // ── Mapper ────────────────────────────────────────────────────────────
+        // â”€â”€ Mapper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         private static WorkScheduleModel Map(SqliteDataReader r)
         {
@@ -331,6 +352,9 @@ namespace SihyuPOSPayroll.Services
             {
                 Id        = r.GetInt32(r.GetOrdinal("id")),
                 Label     = r.IsDBNull(r.GetOrdinal("label")) ? string.Empty : r.GetString(r.GetOrdinal("label")),
+                ShiftType = r.IsDBNull(r.GetOrdinal("shift_type")) ? "Custom" : r.GetString(r.GetOrdinal("shift_type")),
+                StartTime = ParseTime(r, "start_time", new TimeSpan(9, 0, 0)),
+                EndTime   = ParseTime(r, "end_time", new TimeSpan(17, 0, 0)),
                 IsActive  = r.GetInt32(r.GetOrdinal("is_active")) != 0,
                 UpdatedAt = r.IsDBNull(r.GetOrdinal("updated_at"))
                                 ? DateTime.Now
@@ -338,6 +362,24 @@ namespace SihyuPOSPayroll.Services
             };
             m.FromDaysMask(Convert.ToByte(r.GetInt32(r.GetOrdinal("days_mask"))));
             return m;
+        }
+
+        private static TimeSpan ParseTime(SqliteDataReader r, string column, TimeSpan fallback)
+        {
+            if (r.IsDBNull(r.GetOrdinal(column))) return fallback;
+            return TimeSpan.TryParse(r.GetString(r.GetOrdinal(column)), out var value) ? value : fallback;
+        }
+
+        private static void EnsureColumn(SqliteConnection conn, string name, string definition)
+        {
+            using var check = conn.CreateCommand();
+            check.CommandText = "SELECT COUNT(*) FROM pragma_table_info('work_schedule') WHERE name = @name;";
+            check.Parameters.AddWithValue("@name", name);
+            if (Convert.ToInt32(check.ExecuteScalar()) > 0) return;
+
+            using var alter = conn.CreateCommand();
+            alter.CommandText = $"ALTER TABLE work_schedule ADD COLUMN {name} {definition};";
+            alter.ExecuteNonQuery();
         }
     }
 }

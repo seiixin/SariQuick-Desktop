@@ -1,0 +1,257 @@
+<UserControl x:Class="SihyuPOSPayroll.Views.Admin.Attendance.AddWorkSchedule"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="True">
+    <UserControl.Resources>
+        <Style x:Key="ScheduleDayToggle" TargetType="ToggleButton">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Margin" Value="3"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="#4B6358"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#A5D6BE"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="DayBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              TextElement.FontSize="12"
+                                              TextElement.FontWeight="SemiBold"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="DayBorder" Property="Background" Value="#15803D"/>
+                                <Setter TargetName="DayBorder" Property="BorderBrush" Value="#15803D"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="DayBorder" Property="BorderBrush" Value="#15803D"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ScheduleSwitch" TargetType="ToggleButton">
+            <Setter Property="Background" Value="#15803D"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="SwitchTrack" Background="{TemplateBinding Background}" CornerRadius="13">
+                            <Ellipse x:Name="SwitchThumb" Width="20" Height="20" Fill="White" HorizontalAlignment="Right" Margin="0,0,3,0"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="False">
+                                <Setter TargetName="SwitchTrack" Property="Background" Value="#CBD5D0"/>
+                                <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Left"/>
+                                <Setter TargetName="SwitchThumb" Property="Margin" Value="3,0,0,0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Border Width="500"
+            Background="#F7FCFA"
+            BorderBrush="#A5D6BE"
+            BorderThickness="1"
+            CornerRadius="14"
+            Padding="30,26"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="36" Color="#173B2A" ShadowDepth="0" Opacity="0.22"/>
+        </Border.Effect>
+
+        <StackPanel>
+            <Grid Margin="0,0,0,22">
+                <StackPanel>
+                    <TextBlock Text="Add Work Schedule"
+                               x:Name="DialogTitle"
+                               FontSize="20"
+                               FontWeight="Bold"
+                               Foreground="#111827"/>
+                    <TextBlock Text="Create a reusable schedule for your employees."
+                               FontSize="12"
+                               Foreground="#4B6358"
+                               Margin="0,4,0,0"/>
+                </StackPanel>
+                <Button Content="X"
+                        Width="32" Height="32"
+                        Padding="0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Foreground="#4B6358"
+                        FontSize="13"
+                        Cursor="Hand"
+                        Click="Cancel_Click">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="CloseBorder"
+                                                Background="{TemplateBinding Background}"
+                                                CornerRadius="6">
+                                            <ContentPresenter HorizontalAlignment="Center"
+                                                              VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="CloseBorder" Property="Background" Value="#A5D6BE"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </Grid>
+
+            <TextBlock Text="Schedule name"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Foreground="#4B6358"
+                       Margin="0,0,0,6"/>
+            <Border Background="White"
+                    BorderBrush="#A5D6BE"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Margin="0,0,0,18">
+                <TextBox x:Name="LabelTextBox"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Foreground="#111827"
+                         FontSize="13"
+                         Padding="12,10"
+                         CaretBrush="#15803D"/>
+            </Border>
+
+            <Grid Margin="0,0,0,18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Shift type" FontSize="12" FontWeight="SemiBold" Foreground="#4B6358" Margin="0,0,0,6"/>
+                    <ComboBox x:Name="ShiftTypeComboBox" Height="40" SelectedIndex="0"
+                              Background="#EBF7F1" Foreground="#111827" BorderBrush="#A5D6BE"
+                              FontSize="13" SelectionChanged="ShiftType_Changed">
+                        <ComboBoxItem Content="Morning"/>
+                        <ComboBoxItem Content="Night"/>
+                        <ComboBoxItem Content="Custom"/>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Time range (AM / PM)" FontSize="12" FontWeight="SemiBold" Foreground="#4B6358" Margin="0,0,0,6"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="StartTimeBox" Grid.Column="0" Height="40" Text="9:00 AM"
+                                 Padding="10,0" VerticalContentAlignment="Center"
+                                 Background="#EBF7F1" BorderBrush="#A5D6BE" Foreground="#111827"/>
+                        <TextBlock Grid.Column="1" Text="to" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="#789184"/>
+                        <TextBox x:Name="EndTimeBox" Grid.Column="2" Height="40" Text="5:00 PM"
+                                 Padding="10,0" VerticalContentAlignment="Center"
+                                 Background="#EBF7F1" BorderBrush="#A5D6BE" Foreground="#111827"/>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <Grid Margin="0,0,0,8">
+                <TextBlock Text="Working days"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="#4B6358"/>
+                <TextBlock Text="Select at least one"
+                           HorizontalAlignment="Right"
+                           FontSize="11"
+                           Foreground="#789184"/>
+            </Grid>
+
+            <UniformGrid Columns="4" Margin="0,0,0,8">
+                <ToggleButton x:Name="MonToggle" Content="Mon" Tag="Mon" Style="{StaticResource ScheduleDayToggle}"/>
+                <ToggleButton x:Name="TueToggle" Content="Tue" Tag="Tue" Style="{StaticResource ScheduleDayToggle}"/>
+                <ToggleButton x:Name="WedToggle" Content="Wed" Tag="Wed" Style="{StaticResource ScheduleDayToggle}"/>
+                <ToggleButton x:Name="ThuToggle" Content="Thu" Tag="Thu" Style="{StaticResource ScheduleDayToggle}"/>
+            </UniformGrid>
+            <UniformGrid Columns="4" Margin="0,0,0,18">
+                <ToggleButton x:Name="FriToggle" Content="Fri" Tag="Fri" Style="{StaticResource ScheduleDayToggle}"/>
+                <ToggleButton x:Name="SatToggle" Content="Sat" Tag="Sat" Style="{StaticResource ScheduleDayToggle}"/>
+                <ToggleButton x:Name="SunToggle" Content="Sun" Tag="Sun" Style="{StaticResource ScheduleDayToggle}"/>
+            </UniformGrid>
+
+            <Border Background="#EBF7F1"
+                    BorderBrush="#C7E6D5"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="12,10"
+                    Margin="0,0,0,22">
+                <Grid>
+                    <StackPanel>
+                        <TextBlock Text="Schedule status"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="#1F5139"/>
+                        <TextBlock Text="Allow this schedule to be assigned to employees."
+                                   FontSize="11"
+                                   Foreground="#4B6358"
+                                   Margin="0,3,0,0"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="ActiveToggle"
+                                  Width="48" Height="26"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Center"
+                                  IsChecked="True"
+                                  Style="{StaticResource ScheduleSwitch}"/>
+                </Grid>
+            </Border>
+
+            <TextBlock x:Name="ValidationText"
+                       FontSize="11"
+                       Foreground="#B91C1C"
+                       TextWrapping="Wrap"
+                       Margin="0,-10,0,14"
+                       Visibility="Collapsed"/>
+
+            <Border Height="1" Background="#C7E6D5" Margin="0,0,0,18"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0"
+                        Content="Cancel"
+                        Style="{StaticResource SecondaryButton}"
+                        Height="40"
+                        Click="Cancel_Click"/>
+                <Button Grid.Column="2"
+                        Content="Save Schedule"
+                        x:Name="SaveButton"
+                        Style="{StaticResource PrimaryButton}"
+                        Height="40"
+                        Click="Save_Click"/>
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>

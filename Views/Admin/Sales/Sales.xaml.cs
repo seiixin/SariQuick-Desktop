@@ -488,8 +488,8 @@ namespace SihyuPOSPayroll.Views.Admin.Sales
             var peakReceiptRow = rows.OrderByDescending(r => r.ReceiptCount).ThenByDescending(r => r.TotalAmount).FirstOrDefault();
             var peakUnits = peakReceiptRow?.Receipts.Sum(r => unitCounts.TryGetValue(r.ReceiptId, out var units) ? units : 0) ?? 0;
             PeakReceiptsText.Text = peakReceiptRow == null ? "0 rcpts" : $"{peakReceiptRow.ReceiptCount:N0} rcpts • {(peakReceiptRow.ReceiptCount == 0 ? 0 : peakUnits / (decimal)peakReceiptRow.ReceiptCount):0.0} items";
-            var weekdaySales = receiptRows.Where(r => DateTime.TryParse(r.Date, out var date) && date.DayOfWeek is not DayOfWeek.Saturday and not DayOfWeek.Sunday).Sum(r => r.Amount);
-            var weekendSales = receiptRows.Where(r => DateTime.TryParse(r.Date, out var date) && date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday).Sum(r => r.Amount);
+            var weekdaySales = receiptRows.Where(r => DateTime.TryParse(r.Date, out var date) && date.DayOfWeek is not DayOfWeek.Saturday and not DayOfWeek.Sunday).Sum(SalesValue);
+            var weekendSales = receiptRows.Where(r => DateTime.TryParse(r.Date, out var date) && date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday).Sum(SalesValue);
             DaySplitText.Text = $"₱{weekdaySales:N0} / ₱{weekendSales:N0}";
             SampleBadge.Text = $"n = {rows.Count} periods • {receipts:N0} receipts";
             MedianText.Text = Money(Median(rows.Select(r => r.TotalAmount)));
@@ -505,6 +505,9 @@ namespace SihyuPOSPayroll.Views.Admin.Sales
             BuildSummaryPlot(rows);
             BuildAnalyticsPlots(rows);
         }
+
+        private static decimal SalesValue(Models.ReceiptsModel receipt)
+            => receipt.OrderTotal > 0m ? receipt.OrderTotal : receipt.Amount;
 
         private void BuildSummaryPlot(IReadOnlyList<SalesRow> rows)
         {

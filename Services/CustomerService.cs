@@ -56,6 +56,47 @@ namespace SihyuPOSPayroll.Services
             cmd.Parameters.AddWithValue("@customer", customerId); cmd.Parameters.AddWithValue("@amount", (double)-amount); cmd.Parameters.AddWithValue("@remarks", remarks); cmd.ExecuteNonQuery();
         }
 
+        public void RecordCollectionForOrder(int customerId, int orderId, decimal amount, string remarks = "Payment / Collection")
+        {
+            if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            using var conn = SqliteConnectionFactory.CreateOpenConnection();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "INSERT INTO customer_ledger (CustomerId, OrderId, EntryType, Amount, Remarks) VALUES (@customer, @order, 'Payment', @amount, @remarks);";
+            cmd.Parameters.AddWithValue("@customer", customerId);
+            cmd.Parameters.AddWithValue("@order", orderId);
+            cmd.Parameters.AddWithValue("@amount", (double)-amount);
+            cmd.Parameters.AddWithValue("@remarks", remarks);
+            cmd.ExecuteNonQuery();
+        }
+
+        public List<CustomerLedgerEntryModel> GetLedgerEntries(int customerId)
+        {
+            var result = new List<CustomerLedgerEntryModel>();
+            using var conn = SqliteConnectionFactory.CreateOpenConnection();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = @"SELECT cl.Id, cl.CustomerId, cl.OrderId, cl.EntryType, cl.Amount, cl.Remarks,
+                                       cl.RecordedAt, COALESCE(o.total_amount, 0), COALESCE(o.payment_status, '')
+                                FROM customer_ledger cl
+                                LEFT JOIN orders o ON o.id = cl.OrderId
+                                WHERE cl.CustomerId = @customer
+                                ORDER BY cl.RecordedAt DESC, cl.Id DESC;";
+            cmd.Parameters.AddWithValue("@customer", customerId);
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                DateTime.TryParse(reader.GetString(6), out var recordedAt);
+                result.Add(new CustomerLedgerEntryModel
+                {
+                    Id = reader.GetInt32(0), CustomerId = reader.GetInt32(1),
+                    OrderId = reader.IsDBNull(2) ? null : reader.GetInt32(2),
+                    EntryType = reader.GetString(3), Amount = Convert.ToDecimal(reader.GetValue(4)),
+                    Remarks = reader.GetString(5), RecordedAt = recordedAt,
+                    OrderTotal = Convert.ToDecimal(reader.GetValue(7)), PaymentStatus = reader.GetString(8)
+                });
+            }
+            return result;
+        }
+
         private static void LoadBalance(SqliteConnection conn, SqliteTransaction? tx, CustomerModel customer)
         { using var cmd = conn.CreateCommand(); cmd.Transaction = tx; cmd.CommandText = "SELECT COALESCE(SUM(Amount), 0) FROM customer_ledger WHERE CustomerId = @id;"; cmd.Parameters.AddWithValue("@id", customer.Id); customer.Balance = Convert.ToDecimal(cmd.ExecuteScalar()); }
     }

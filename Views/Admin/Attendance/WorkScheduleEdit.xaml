@@ -4,18 +4,19 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
-             d:DesignWidth="720" d:DesignHeight="520"
+             d:DesignWidth="980" d:DesignHeight="520"
              Background="{StaticResource BackgroundDarkBrush}"
              Focusable="True">
 
-    <!-- Wider card so columns breathe -->
-    <Border Background="#F7FCFA"
-            BorderBrush="#A5D6BE"
-            BorderThickness="1"
-            CornerRadius="12"
-            Width="720"
-            VerticalAlignment="Center"
-            HorizontalAlignment="Center">
+    <Grid>
+        <!-- Wider card so columns breathe -->
+        <Border Background="#F7FCFA"
+                BorderBrush="#A5D6BE"
+                BorderThickness="1"
+                CornerRadius="12"
+                Width="980"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center">
         <Border.Effect>
             <DropShadowEffect BlurRadius="20" Color="#000000" ShadowDepth="2" Opacity="0.08"/>
         </Border.Effect>
@@ -51,10 +52,10 @@
                             Height="34" Padding="16,0"
                             Margin="0,0,10,0"/>
                     <Button Content="+ Add Row"
-                            Command="{Binding AddCommand}"
                             Style="{StaticResource SecondaryButton}"
                             Height="34" Padding="16,0"
-                            Margin="0,0,10,0"/>
+                            Margin="0,0,10,0"
+                            Click="AddRow_Click"/>
                     <Button Content="Save"
                             Command="{Binding SaveCommand}"
                             Style="{StaticResource PrimaryButton}"
@@ -122,8 +123,14 @@
                     <DataGrid.Columns>
 
                         <!-- Label -->
-                        <DataGridTextColumn Header="LABEL" Width="120"
+                        <DataGridTextColumn Header="LABEL" Width="140"
                                             Binding="{Binding Label, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+
+                        <DataGridTextColumn Header="SHIFT" Width="105"
+                                            Binding="{Binding ShiftType}" IsReadOnly="True"/>
+
+                        <DataGridTextColumn Header="TIME RANGE" Width="175"
+                                            Binding="{Binding TimeRangeText}" IsReadOnly="True"/>
 
                         <!-- Days display / edit -->
                         <DataGridTemplateColumn Header="DAYS" Width="*">
@@ -224,5 +231,15 @@
             </Grid>
 
         </StackPanel>
-    </Border>
+        </Border>
+
+        <Border x:Name="DialogOverlay"
+                Background="#99000000"
+                Visibility="Collapsed"
+                Panel.ZIndex="20">
+            <ContentControl x:Name="DialogHost"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"/>
+        </Border>
+    </Grid>
 </UserControl>

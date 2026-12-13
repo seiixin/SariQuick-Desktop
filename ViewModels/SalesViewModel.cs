@@ -79,7 +79,11 @@ namespace SihyuPOSPayroll.ViewModels
                     {
                         Period = SelectedPeriod == ReportPeriod.Last15Days ? "Last 15 Days" : group.Key,
                         StartDate = dates.Min().Date, EndDate = dates.Max().Date,
-                        ReceiptCount = group.Count(), TotalAmount = group.Sum(r => r.Amount),
+                        // Sales analytics must use the full order value. A receipt's
+                        // Amount is the amount actually paid, which is lower for
+                        // Utang/partial payments and would falsely inflate the
+                        // cost-to-sales ratio.
+                        ReceiptCount = group.Count(), TotalAmount = group.Sum(r => r.OrderTotal > 0m ? r.OrderTotal : r.Amount),
                         CostAmount = detailList.Sum(d => d.Lines.Sum(l => l.CostTotal)),
                         UnitsSold = detailList.Sum(d => d.Lines.Sum(l => l.Quantity)),
                         ReceiptDetails = detailList,

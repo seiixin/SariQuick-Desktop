@@ -90,48 +90,30 @@
                               Padding="22,18,22,4">
                     <StackPanel>
 
-                        <!-- ROW 1: Employee ID + Full Name -->
+                        <!-- ROW 1: Employee selector -->
                         <Grid Margin="0,0,0,14">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="160"/>
-                                <ColumnDefinition Width="14"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
-                            <!-- Employee ID -->
                             <StackPanel Grid.Column="0">
                                 <TextBlock FontSize="11" FontWeight="SemiBold"
                                            Foreground="#4B6358" Margin="0,0,0,5">
-                                    <Run Text="Employee ID"/>
+                                    <Run Text="Employee"/>
                                     <Run Text=" *" Foreground="#DC2626"/>
                                 </TextBlock>
                                 <Border Background="White" CornerRadius="8"
                                         BorderBrush="#A5D6BE" BorderThickness="1" Height="38">
-                                    <TextBox x:Name="EmpIdTextBox"
-                                             Background="Transparent" BorderThickness="0"
-                                             Foreground="#111827" FontSize="13"
-                                             Padding="12,0" VerticalContentAlignment="Center"
-                                             CaretBrush="#15803D"
-                                             PreviewTextInput="NumericOnly_PreviewTextInput"
-                                             LostFocus="EmpIdTextBox_LostFocus"/>
+                                    <ComboBox x:Name="EmployeeComboBox"
+                                              Background="Transparent" BorderThickness="0"
+                                              Foreground="#111827" FontSize="13"
+                                              Padding="8,0" VerticalContentAlignment="Center"
+                                              SelectionChanged="EmployeeComboBox_SelectionChanged"/>
                                 </Border>
-                            </StackPanel>
 
-                            <!-- Full Name -->
-                            <StackPanel Grid.Column="2">
-                                <TextBlock FontSize="11" FontWeight="SemiBold"
-                                           Foreground="#4B6358" Margin="0,0,0,5">
-                                    <Run Text="Full Name"/>
-                                    <Run Text=" *" Foreground="#DC2626"/>
-                                </TextBlock>
-                                <Border Background="White" CornerRadius="8"
-                                        BorderBrush="#A5D6BE" BorderThickness="1" Height="38">
-                                    <TextBox x:Name="EmpNameTextBox"
-                                             Background="Transparent" BorderThickness="0"
-                                             Foreground="#111827" FontSize="13"
-                                             Padding="12,0" VerticalContentAlignment="Center"
-                                             CaretBrush="#15803D"/>
-                                </Border>
+                                <!-- Backing fields retained for existing calculation/save logic. -->
+                                <TextBox x:Name="EmpIdTextBox" Visibility="Collapsed"/>
+                                <TextBox x:Name="EmpNameTextBox" Visibility="Collapsed"/>
                             </StackPanel>
                         </Grid>
 

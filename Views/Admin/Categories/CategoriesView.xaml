@@ -104,12 +104,12 @@
                     <TextBlock Text="Category Name *"
                                Foreground="#4B6358" FontSize="13"
                                Margin="0,0,0,6"/>
-                    <Border Background="#161929" CornerRadius="8"
+                    <Border Background="#F7FCFA" CornerRadius="8"
                             BorderBrush="#A5D6BE" BorderThickness="1"
                             Margin="0,0,0,20">
                         <TextBox x:Name="CategoryNameBox"
                                  Background="Transparent" BorderThickness="0"
-                                 Foreground="#F7FCFA" FontSize="13"
+                                 Foreground="#111827" FontSize="13"
                                  Padding="12,10,10,10"
                                  CaretBrush="#15803D" SelectionBrush="#15803D"/>
                     </Border>

@@ -110,6 +110,25 @@ namespace SihyuPOSPayroll.Views.Admin.Attendance
             }
         }
 
+        private void AddRow_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new AddWorkSchedule();
+            dialog.DialogClosed += OnAddDialogClosed;
+            DialogHost.Content = dialog;
+            DialogOverlay.Visibility = Visibility.Visible;
+        }
+
+        private void OnAddDialogClosed(WorkScheduleModel? schedule)
+        {
+            DialogOverlay.Visibility = Visibility.Collapsed;
+            DialogHost.Content = null;
+
+            if (schedule == null) return;
+
+            VM.Schedules.Add(schedule);
+            VM.Selected = schedule;
+        }
+
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
             if (e.Key == Key.Escape) { e.Handled = true; CloseRequested?.Invoke(); return; }

@@ -73,6 +73,8 @@ namespace SihyuPOSPayroll.Views.Components
                     IconBadge.Background   = (Brush)new BrushConverter().ConvertFrom("#052E16")!;
                     IconText.Text          = "\uE73E";   // Segoe MDL2: checkmark
                     IconText.Foreground    = (Brush)new BrushConverter().ConvertFrom("#4ADE80")!;
+                    TitleText.Foreground   = Brushes.White;
+                    SubText.Foreground     = Brushes.White;
                     break;
 
                 case BannerKind.Error:

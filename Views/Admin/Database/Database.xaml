@@ -13,8 +13,10 @@
                     <TextBlock Text="FULL DATABASE BACKUP" FontSize="12" FontWeight="Bold" Foreground="#047857"/>
                     <TextBlock Text="Creates a complete SQLite backup that can restore the entire application state."
                                Foreground="#475569" Margin="0,6,0,14"/>
-                    <Button Content="Create Full Backup" Width="180" Height="38" HorizontalAlignment="Left"
-                            Background="#15803D" Foreground="White" BorderThickness="0" Click="Backup_Click"/>
+                    <Button Width="180" Height="38" HorizontalAlignment="Left"
+                            Background="#15803D" Foreground="White" BorderThickness="0" Click="Backup_Click">
+                        <TextBlock Text="Create Full Backup" Foreground="White" FontWeight="SemiBold"/>
+                    </Button>
                 </StackPanel>
             </Border>
 
@@ -23,8 +25,10 @@
                     <TextBlock Text="DATA EXPORT" FontSize="12" FontWeight="Bold" Foreground="#1D4ED8"/>
                     <TextBlock Text="Exports inventory, sales, employees, and payroll as CSV files inside one ZIP file for reporting or review."
                                Foreground="#475569" Margin="0,6,0,14"/>
-                    <Button Content="Export Requested Data" Width="190" Height="38" HorizontalAlignment="Left"
-                            Background="#2563EB" Foreground="White" BorderThickness="0" Click="Export_Click"/>
+                    <Button Width="190" Height="38" HorizontalAlignment="Left"
+                            Background="#2563EB" Foreground="White" BorderThickness="0" Click="Export_Click">
+                        <TextBlock Text="Export Requested Data" Foreground="White" FontWeight="SemiBold"/>
+                    </Button>
                 </StackPanel>
             </Border>
 
@@ -33,8 +37,10 @@
                     <TextBlock Text="RESTORE DATABASE" FontSize="12" FontWeight="Bold" Foreground="#C2410C"/>
                     <TextBlock Text="Restoring replaces the current database contents. A safety backup of the current database is created automatically before restore. Restart the app afterward."
                                TextWrapping="Wrap" Foreground="#7C2D12" Margin="0,6,0,14"/>
-                    <Button Content="Restore from Backup" Width="180" Height="38" HorizontalAlignment="Left"
-                            Background="#C2410C" Foreground="White" BorderThickness="0" Click="Restore_Click"/>
+                    <Button Width="180" Height="38" HorizontalAlignment="Left"
+                            Background="#C2410C" Foreground="White" BorderThickness="0" Click="Restore_Click">
+                        <TextBlock Text="Restore from Backup" Foreground="White" FontWeight="SemiBold"/>
+                    </Button>
                 </StackPanel>
             </Border>
 

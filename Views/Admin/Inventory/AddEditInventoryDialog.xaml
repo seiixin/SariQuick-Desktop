@@ -43,13 +43,13 @@
                     <TextBlock Text="Barcode"
                                Foreground="{StaticResource TextSecondaryBrush}"
                                FontWeight="Medium" Margin="0,0,0,4"/>
-                    <Border Background="#161929" CornerRadius="8"
+                    <Border Background="#F7FCFA" CornerRadius="8"
                             BorderBrush="#A5D6BE" BorderThickness="1">
                         <Grid>
                             
                             <TextBox x:Name="BarcodeTextBox"
                                      Background="Transparent" BorderThickness="0"
-                                     Foreground="#F7FCFA" FontSize="13"
+                                     Foreground="#111827" FontSize="13"
                                      Padding="34,10,10,10"
                                      CaretBrush="#15803D" SelectionBrush="#15803D"
                                      TextChanged="BarcodeTextBox_TextChanged"/>
@@ -106,11 +106,11 @@
                     <TextBlock Text="Product Name *"
                                Foreground="{StaticResource TextSecondaryBrush}"
                                FontWeight="Medium" Margin="0,0,0,4"/>
-                    <Border Background="#161929" CornerRadius="8"
+                    <Border Background="#F7FCFA" CornerRadius="8"
                             BorderBrush="#A5D6BE" BorderThickness="1">
                         <TextBox x:Name="ProductNameTextBox"
                                  Background="Transparent" BorderThickness="0"
-                                 Foreground="#F7FCFA" FontSize="13"
+                                 Foreground="#111827" FontSize="13"
                                  Padding="12,10,10,10"
                                  CaretBrush="#15803D" SelectionBrush="#15803D"/>
                     </Border>
@@ -139,12 +139,12 @@
                         <TextBlock Text="Quantity *"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    FontWeight="Medium" Margin="0,0,0,4"/>
-                        <Border Background="#161929" CornerRadius="8"
+                        <Border Background="#F7FCFA" CornerRadius="8"
                                 BorderBrush="#A5D6BE" BorderThickness="1">
                             <TextBox x:Name="QuantityTextBox"
                                      TabIndex="0"
                                      Background="Transparent" BorderThickness="0"
-                                     Foreground="#F7FCFA" FontSize="13"
+                                     Foreground="#111827" FontSize="13"
                                      Padding="12,10,10,10"
                                      CaretBrush="#15803D" SelectionBrush="#15803D"
                                      GotFocus="QuantityTextBox_GotFocus"
@@ -155,7 +155,7 @@
                         <TextBlock Text="Cost *"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    FontWeight="Medium" Margin="0,0,0,4"/>
-                        <Border Background="#161929" CornerRadius="8"
+                        <Border Background="#F7FCFA" CornerRadius="8"
                                 BorderBrush="#A5D6BE" BorderThickness="1">
                             <Grid>
                                 <TextBlock Text="₱" Foreground="#4B6358" FontSize="13"
@@ -163,7 +163,7 @@
                                 <TextBox x:Name="CostTextBox"
                                          TabIndex="1"
                                          Background="Transparent" BorderThickness="0"
-                                         Foreground="#F7FCFA" FontSize="13"
+                                         Foreground="#111827" FontSize="13"
                                          Padding="26,10,10,10"
                                          CaretBrush="#15803D" SelectionBrush="#15803D"
                                          GotFocus="PriceTextBox_GotFocus"
@@ -175,7 +175,7 @@
                         <TextBlock Text="Price *"
                                    Foreground="{StaticResource TextSecondaryBrush}"
                                    FontWeight="Medium" Margin="0,0,0,4"/>
-                        <Border Background="#161929" CornerRadius="8"
+                        <Border Background="#F7FCFA" CornerRadius="8"
                                 BorderBrush="#A5D6BE" BorderThickness="1">
                             <Grid>
                                 <TextBlock Text="₱" Foreground="#4B6358" FontSize="13"
@@ -183,7 +183,7 @@
                                 <TextBox x:Name="PriceTextBox"
                                          TabIndex="2"
                                          Background="Transparent" BorderThickness="0"
-                                         Foreground="#F7FCFA" FontSize="13"
+                                         Foreground="#111827" FontSize="13"
                                          Padding="26,10,10,10"
                                          CaretBrush="#15803D" SelectionBrush="#15803D"
                                          GotFocus="PriceTextBox_GotFocus"
@@ -198,11 +198,11 @@
                     <TextBlock Text="Supplier (Optional)"
                                Foreground="{StaticResource TextSecondaryBrush}"
                                FontWeight="Medium" Margin="0,0,0,4"/>
-                    <Border Background="#161929" CornerRadius="8"
+                    <Border Background="#F7FCFA" CornerRadius="8"
                             BorderBrush="#A5D6BE" BorderThickness="1">
                         <TextBox x:Name="SupplierTextBox"
                                  Background="Transparent" BorderThickness="0"
-                                 Foreground="#F7FCFA" FontSize="13"
+                                 Foreground="#111827" FontSize="13"
                                  Padding="12,10"/>
                     </Border>
                 </StackPanel>
@@ -250,7 +250,7 @@
 
                         <!-- Path + buttons -->
                         <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                            <Border Background="#161929" CornerRadius="8"
+                            <Border Background="#F7FCFA" CornerRadius="8"
                                     BorderBrush="#A5D6BE" BorderThickness="1"
                                     Margin="0,0,0,8">
                                 <TextBox x:Name="ImagePathBox"

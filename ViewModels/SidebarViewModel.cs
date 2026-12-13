@@ -20,6 +20,7 @@ using SihyuPOSPayroll.Views.Admin.Payroll;
 using SihyuPOSPayroll.Views.Admin.Payslip_Requests;
 using SihyuPOSPayroll.Views.Admin.Receipts;
 using SihyuPOSPayroll.Views.Admin.Sales;
+using SihyuPOSPayroll.Views.Admin.Utang;
 using SihyuPOSPayroll.Views.Admin.Users;
 using SihyuPOSPayroll.Views.Cashier.Inventory;
 using SihyuPOSPayroll.Views.Cashier.POS;
@@ -277,6 +278,7 @@ namespace SihyuPOSPayroll.ViewModels
 
             // FINANCIALS
             ("POS",              "\uE8C9", "FINANCIALS",     "POS"),
+            ("Utang Ledger",     "\uE8D2", "FINANCIALS",     "UtangLedger"),
             ("Receipts",         "\uE9F9", "FINANCIALS",     "Receipts"),
             ("Sales",            "\uE8D6", "FINANCIALS",     "Sales"),
         };
@@ -411,6 +413,7 @@ namespace SihyuPOSPayroll.ViewModels
             "Orders"          => "Orders",
             "Receipts"        => "Receipts",
             "POS"             => "POS",
+            "Utang Ledger"    => "UtangLedger",
             _                 => string.Empty,
         };
 
@@ -428,6 +431,7 @@ namespace SihyuPOSPayroll.ViewModels
                 AttendanceAdminView              => "Attendance",
                 Inventory                        => "Inventory",
                 Receipts                         => "Receipts",
+                UtangLedger                      => "UtangLedger",
                 Sales                            => "Sales",
                 _                                => string.Empty,
             };
@@ -450,6 +454,7 @@ namespace SihyuPOSPayroll.ViewModels
 
             if (granted.Contains("Dashboard"))     { CurrentView = new Dashboard();  return; }
             if (granted.Contains("POS"))           { CurrentView = new Views.Cashier.POS.POSView(); return; }
+            if (granted.Contains("UtangLedger"))   { CurrentView = new UtangLedger(); return; }
             if (granted.Contains("Inventory"))     { CurrentView = new Inventory();   return; }
             if (granted.Contains("Receipts"))      { CurrentView = new Receipts();    return; }
             if (granted.Contains("Users"))         { CurrentView = new Views.Admin.Users.Users(); return; }
@@ -501,6 +506,11 @@ namespace SihyuPOSPayroll.ViewModels
 
                 case "pos":
                     CurrentView = new Views.Cashier.POS.POSView();
+                    break;
+
+                case "utang ledger":
+                case "utangledger":
+                    CurrentView = new UtangLedger();
                     break;
 
                 // BUG 12 FIX: previously missing navigation cases

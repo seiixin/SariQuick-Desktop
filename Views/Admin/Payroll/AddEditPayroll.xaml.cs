@@ -92,7 +92,23 @@ namespace SihyuPOSPayroll.Views.Admin.Payrolls
 
         private void LoadEmployees()
         {
-            _employees = _employeeService.GetAllEmployees();
+            _employees = _employeeService.GetAllEmployees()
+                                       .OrderBy(e => e.FullName)
+                                       .ToList();
+
+            EmployeeComboBox.Items.Clear();
+            EmployeeComboBox.Items.Add(new ComboBoxItem { Content = "— Select Employee —" });
+
+            foreach (var employee in _employees)
+            {
+                EmployeeComboBox.Items.Add(new ComboBoxItem
+                {
+                    Content = $"{employee.FullName}  (Employee #{employee.Id})",
+                    Tag = employee
+                });
+            }
+
+            EmployeeComboBox.SelectedIndex = 0;
         }
 
         private void SetDefaultPeriodDates()
@@ -139,6 +155,7 @@ namespace SihyuPOSPayroll.Views.Admin.Payrolls
             // Employee identity
             EmpIdTextBox.Text   = p.EmployeeId.ToString();
             EmpNameTextBox.Text = p.EmployeeFullName;
+            SelectEmployee(p.EmployeeId);
 
             // Dates
             StartDatePicker.SelectedDate = p.StartDate;
@@ -221,6 +238,34 @@ namespace SihyuPOSPayroll.Views.Admin.Payrolls
 
             RecomputeGrossFromDaysAndRate();
             UpdateNetPreview();
+        }
+
+        private void EmployeeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (EmployeeComboBox.SelectedItem is not ComboBoxItem item ||
+                item.Tag is not EmployeeModel employee)
+                return;
+
+            EmpIdTextBox.Text = employee.Id.ToString();
+            EmpNameTextBox.Text = employee.FullName ?? string.Empty;
+
+            if (_suspendRecalc) return;
+
+            SelectPositionForEmployee(employee);
+            RecalculateDaysWorked();
+            UpdateNetPreview();
+        }
+
+        private void SelectEmployee(int employeeId)
+        {
+            foreach (ComboBoxItem item in EmployeeComboBox.Items)
+            {
+                if (item.Tag is EmployeeModel employee && employee.Id == employeeId)
+                {
+                    EmployeeComboBox.SelectedItem = item;
+                    return;
+                }
+            }
         }
 
         // ─────────────────────────────────────────────────────────────────────
@@ -440,21 +485,16 @@ namespace SihyuPOSPayroll.Views.Admin.Payrolls
         private void Save_Click(object sender, RoutedEventArgs e)
         {
             // ── Validate required fields ───────────────────────────────────
-            if (!int.TryParse(EmpIdTextBox.Text.Trim(), out var employeeId) || employeeId <= 0)
+            if (EmployeeComboBox.SelectedItem is not ComboBoxItem employeeItem ||
+                employeeItem.Tag is not EmployeeModel selectedEmployee)
             {
-                MessageBox.Show("Please enter a valid Employee ID.", "Validation",
+                MessageBox.Show("Please select an employee.", "Validation",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
-                EmpIdTextBox.Focus();
+                EmployeeComboBox.Focus();
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(EmpNameTextBox.Text))
-            {
-                MessageBox.Show("Please enter the employee's full name.", "Validation",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-                EmpNameTextBox.Focus();
-                return;
-            }
+            var employeeId = selectedEmployee.Id;
 
             if (!TryGetDateInputs(out _, out var startDate, out var endDate))
             {

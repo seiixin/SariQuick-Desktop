@@ -5,6 +5,15 @@
     xmlns:helpers="clr-namespace:SihyuPOSPayroll.Helpers"
     Background="Transparent">
 
+    <UserControl.Resources>
+        <!-- Shortcut to the Positions & Salaries page. -->
+        <Style x:Key="PositionSalaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="#FACC15"/>
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="Padding" Value="16,0"/>
+        </Style>
+    </UserControl.Resources>
+
     <Grid x:Name="RootGrid" Margin="28,24,28,24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>  <!-- 0: Page header + action buttons -->
@@ -33,10 +42,16 @@
 
             <!-- Right: action buttons -->
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="Positions &amp; Salaries"
-                        Click="OpenPositionSalary_Click"
-                        Style="{StaticResource SecondaryButton}"
-                        Height="36" Padding="16,0" Margin="0,0,10,0"/>
+                <Button Click="OpenPositionSalary_Click"
+                        Style="{StaticResource PositionSalaryButton}"
+                        Height="36" Margin="0,0,10,0"
+                        ToolTip="Manage standard position and salary rates">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="&#xE821;" FontFamily="Segoe MDL2 Assets"
+                                   FontSize="13" Margin="0,0,8,0"/>
+                        <TextBlock Text="Positions &amp; Salaries"/>
+                    </StackPanel>
+                </Button>
                 <Button Content="Generate Payroll"
                         x:Name="GenerateButton"
                         Click="GeneratePayroll_Click"

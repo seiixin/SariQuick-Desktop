@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Data;
 using SihyuPOSPayroll.Helpers;
 using SihyuPOSPayroll.Models;
 using SihyuPOSPayroll.Services;
@@ -16,6 +17,20 @@ namespace SihyuPOSPayroll.ViewModels
         private readonly WorkScheduleService _service;
 
         public ObservableCollection<WorkScheduleModel> Schedules { get; } = new();
+        public ICollectionView SchedulesView { get; }
+
+        private string _scheduleSearch = string.Empty;
+        public string ScheduleSearch
+        {
+            get => _scheduleSearch;
+            set
+            {
+                if (_scheduleSearch == value) return;
+                _scheduleSearch = value ?? string.Empty;
+                OnPropertyChanged();
+                SchedulesView.Refresh();
+            }
+        }
 
         private WorkScheduleModel? _selected;
         public WorkScheduleModel? Selected
@@ -55,6 +70,8 @@ namespace SihyuPOSPayroll.ViewModels
         public WorkScheduleViewModel(WorkScheduleService? service = null)
         {
             _service = service ?? new WorkScheduleService();
+            SchedulesView = CollectionViewSource.GetDefaultView(Schedules);
+            SchedulesView.Filter = FilterSchedule;
 
             ReloadCommand = new RelayCommand(_ => Load());
             AddCommand = new RelayCommand(_ => AddNew());
@@ -66,6 +83,18 @@ namespace SihyuPOSPayroll.ViewModels
             );
 
             Schedules.CollectionChanged += (_, __) => RefreshCanExec();
+        }
+
+        private bool FilterSchedule(object item)
+        {
+            if (item is not WorkScheduleModel schedule) return false;
+            if (string.IsNullOrWhiteSpace(ScheduleSearch)) return true;
+
+            var search = ScheduleSearch.Trim();
+            return schedule.Label.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || schedule.ShiftType.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || schedule.TimeRangeText.Contains(search, StringComparison.OrdinalIgnoreCase)
+                || schedule.DaysText.Contains(search, StringComparison.OrdinalIgnoreCase);
         }
 
         private bool CanSave() => Schedules.Count > 0 && !IsBusy;
@@ -86,7 +115,7 @@ namespace SihyuPOSPayroll.ViewModels
         public void Load()
         {
             IsBusy = true;
-            Status = "LoadingÖ";
+            Status = "Loading‚Ä¶";
 
             try
             {
@@ -109,6 +138,8 @@ namespace SihyuPOSPayroll.ViewModels
                 Schedules.Clear();
                 foreach (var r in _service.Load())
                     Schedules.Add(r);
+
+                SchedulesView.Refresh();
 
                 Status = $"Loaded {Schedules.Count} item(s).";
             }
@@ -204,7 +235,7 @@ namespace SihyuPOSPayroll.ViewModels
             if (item is null) return;
 
             var confirm = MessageBox.Show(
-                $"Remove ì{item.Label}î from this list?\n(This does not delete from DB until you Save.)",
+                $"Remove ‚Äú{item.Label}‚Äù from this list?\n(This does not delete from DB until you Save.)",
                 "Confirm Remove", MessageBoxButton.YesNo, MessageBoxImage.Question);
 
             if (confirm != MessageBoxResult.Yes) return;

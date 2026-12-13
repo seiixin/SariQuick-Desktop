@@ -137,10 +137,7 @@ namespace SihyuPOSPayroll.ViewModels
         // -------- Attendance ops --------
         private void FilterAttendance()
         {
-            int? empId = null;
-            if (int.TryParse(FilterEmployeeId, out var parsedId)) empId = parsedId;
-
-            var results = _attendanceService.GetAttendances(FilterDate, empId);
+            var results = _attendanceService.GetAttendances(FilterDate, FilterEmployeeId);
             Attendances.Clear();
             foreach (var a in results) Attendances.Add(a);
         }

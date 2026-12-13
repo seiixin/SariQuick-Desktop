@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,6 +29,203 @@ namespace SihyuPOSPayroll.Views.Admin.Inventory
         }
 
         private InventoryViewModel? VM => DataContext as InventoryViewModel;
+
+        private void ImportInventory_Click(object sender, RoutedEventArgs e)
+            => VM?.ShowImportOptions();
+
+        private void HelpGuideBtn_Click(object sender, RoutedEventArgs e)
+            => ShowReusableInventoryHelpGuide();
+
+        private void ShowReusableInventoryHelpGuide()
+        {
+            var pages = new[]
+            {
+                new HelpGuidePage("pack://application:,,,/assets/inventory-step-by-step.jpeg", "Getting started"),
+                new HelpGuidePage("pack://application:,,,/assets/inventory-step-by-step-page2.jpeg", "Settings and barcode actions"),
+                new HelpGuidePage("pack://application:,,,/assets/inventory-step-by-step-page3.jpeg", "Quick scan workflow")
+            };
+
+            var owner = Window.GetWindow(this);
+            new HelpGuideWindow("Inventory Help Guide", pages, "inventory")
+                .ShowGuide(owner);
+        }
+
+        private void ShowInventoryHelpGuide()
+        {
+            var workArea = SystemParameters.WorkArea;
+            var windowWidth = Math.Min(1200, Math.Max(360, workArea.Width - 32));
+            var windowHeight = Math.Min(820, Math.Max(420, workArea.Height - 32));
+
+            var window = new Window
+            {
+                Title = "Inventory Help Guide",
+                Width = windowWidth,
+                Height = windowHeight,
+                MaxWidth = workArea.Width - 16,
+                MaxHeight = workArea.Height - 16,
+                ResizeMode = ResizeMode.NoResize,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                WindowStyle = WindowStyle.None,
+                AllowsTransparency = true,
+                Background = Brushes.Transparent,
+                ShowInTaskbar = false
+            };
+
+            var pageText = new TextBlock
+            {
+                Text = "Page 1 of 3 — Getting started",
+                FontSize = 11,
+                Foreground = new SolidColorBrush(Color.FromRgb(100, 116, 139)),
+                Margin = new Thickness(0, 4, 0, 14)
+            };
+            var guideImage = new Image
+            {
+                Stretch = Stretch.Uniform,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center
+            };
+            var back = new Button
+            {
+                Content = "‹  Back",
+                Padding = new Thickness(16, 0, 16, 0),
+                Height = 36,
+                IsEnabled = false,
+                Background = Brushes.White,
+                Foreground = new SolidColorBrush(Color.FromRgb(51, 65, 85)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(203, 213, 225))
+            };
+            var next = new Button
+            {
+                Content = "Next  ›",
+                Padding = new Thickness(20, 0, 20, 0),
+                Height = 36,
+                Margin = new Thickness(10, 0, 0, 0),
+                Background = new SolidColorBrush(Color.FromRgb(4, 90, 60)),
+                Foreground = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(4, 120, 87)),
+                FontWeight = System.Windows.FontWeights.SemiBold
+            };
+            var topClose = new Button
+            {
+                Content = "Close",
+                Padding = new Thickness(14, 0, 14, 0),
+                Height = 34,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                VerticalAlignment = System.Windows.VerticalAlignment.Top
+            };
+            var dontShowAgain = new Button
+            {
+                Content = "Don't show again",
+                Padding = new Thickness(16, 0, 16, 0),
+                Height = 36,
+                Margin = new Thickness(10, 0, 0, 0),
+                Background = new SolidColorBrush(Color.FromRgb(254, 242, 242)),
+                Foreground = new SolidColorBrush(Color.FromRgb(185, 28, 28)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(248, 113, 113))
+            };
+
+            var images = new[]
+            {
+                "pack://application:,,,/assets/inventory-step-by-step.jpeg",
+                "pack://application:,,,/assets/inventory-step-by-step-page2.jpeg",
+                "pack://application:,,,/assets/inventory-step-by-step-page3.jpeg"
+            };
+            var pageDescriptions = new[]
+            {
+                "Page 1 of 3 — Getting started",
+                "Page 2 of 3 — Settings and barcode actions",
+                "Page 3 of 3 — Quick scan workflow"
+            };
+            var page = 0;
+
+            void SetPage(int selectedPage)
+            {
+                page = Math.Clamp(selectedPage, 0, images.Length - 1);
+                guideImage.Source = new BitmapImage(new Uri(images[page], UriKind.Absolute));
+                pageText.Text = pageDescriptions[page];
+                back.IsEnabled = page > 0;
+                next.IsEnabled = page < images.Length - 1;
+            }
+
+            back.Click += (_, _) => SetPage(page - 1);
+            next.Click += (_, _) => SetPage(page + 1);
+            topClose.Click += (_, _) => window.Close();
+            dontShowAgain.Click += (_, _) =>
+            {
+                AppSettingsService.SetIntSetting("inventory", "help_guide_dismissed", 1);
+                window.Close();
+            };
+
+            var header = new Grid { Margin = new Thickness(0, 0, 0, 14) };
+            header.Children.Add(new StackPanel
+            {
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = "Inventory Help Guide",
+                        FontSize = 20,
+                        FontWeight = System.Windows.FontWeights.Bold,
+                        Foreground = new SolidColorBrush(Color.FromRgb(17, 24, 39))
+                    },
+                    pageText
+                }
+            });
+            header.Children.Add(topClose);
+
+            var actions = new Grid
+            {
+                Margin = new Thickness(0, 16, 0, 0)
+            };
+            actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            actions.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            actions.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            actions.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            actions.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            Grid.SetColumn(back, 1);
+            Grid.SetColumn(next, 2);
+            Grid.SetColumn(dontShowAgain, 4);
+            actions.Children.Add(back);
+            actions.Children.Add(next);
+            actions.Children.Add(dontShowAgain);
+
+            var panel = new Grid { Margin = new Thickness(26) };
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(header, 0);
+            Grid.SetRow(guideImage, 1);
+            Grid.SetRow(actions, 2);
+            panel.Children.Add(header);
+            panel.Children.Add(guideImage);
+            panel.Children.Add(actions);
+
+            window.Content = new Border
+            {
+                Background = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(209, 234, 224)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(18),
+                Padding = new Thickness(22),
+                Child = panel
+            };
+
+            SetPage(0);
+            var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
+            if (owner != null) window.Owner = owner;
+
+            var previousOwnerOpacity = owner?.Opacity ?? 1.0;
+            if (owner != null) owner.Opacity = 0.45;
+            try
+            {
+                window.ShowDialog();
+            }
+            finally
+            {
+                if (owner != null) owner.Opacity = previousOwnerOpacity;
+            }
+        }
 
         private void ExpiringSoonKpi_Click(object sender, MouseButtonEventArgs e)
         {
@@ -85,6 +283,9 @@ namespace SihyuPOSPayroll.Views.Admin.Inventory
             ApplyColumnVisibility();
             AsOfDateBadge.Text = "As of " + DateTime.Now.ToString("MMM d, yyyy");
             QuickAddBarcodeBox.Focus();
+
+            if (AppSettingsService.GetIntSetting("inventory", "help_guide_dismissed") != 1)
+                ShowReusableInventoryHelpGuide();
 
             // Wire tab pill clicks
             Tab1Pill.MouseLeftButtonDown += (s, _) => SwitchTab(1);

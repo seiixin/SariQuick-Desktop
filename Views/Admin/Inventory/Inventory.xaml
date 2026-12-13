@@ -887,6 +887,17 @@
                                     <!-- Right: filters + buttons -->
                                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                                         <!-- Refresh -->
+                                <Button Click="ImportInventory_Click"
+                                        Background="#DC2626"
+                                        Foreground="White"
+                                        BorderBrush="#B91C1C"
+                                        BorderThickness="1"
+                                        FontWeight="SemiBold"
+                                        Padding="14,0"
+                                        Height="36"
+                                        Margin="0,0,8,0">
+                                    <TextBlock Text="Import Excel/CSV" Foreground="White" FontWeight="SemiBold"/>
+                                </Button>
                                 <Button Content="Stock History"
                                         Command="{Binding MovementHistoryCommand}"
                                         Style="{StaticResource SecondaryButton}"
@@ -1561,8 +1572,8 @@
                AllowsTransparency="True"
                PopupAnimation="Fade"
                Panel.ZIndex="80">
-            <Border Width="620" MaxHeight="560" Background="White" CornerRadius="16"
-                    BorderBrush="#E5E7EB" BorderThickness="1" Padding="22"
+            <Border Width="620" MaxHeight="560" Background="#1F2937" CornerRadius="16"
+                    BorderBrush="#475569" BorderThickness="1" Padding="22"
                     >
                 <Grid>
                     <Grid.RowDefinitions>
@@ -1572,20 +1583,20 @@
                     </Grid.RowDefinitions>
                     <Grid Grid.Row="0">
                         <StackPanel>
-                            <TextBlock x:Name="ExpiryPopupTitleText" FontSize="18" FontWeight="Bold" Foreground="#111827"/>
-                            <TextBlock x:Name="ExpiryPopupSubtitleText" FontSize="11" Foreground="#6B7280" Margin="0,4,0,0"/>
+                            <TextBlock x:Name="ExpiryPopupTitleText" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
+                            <TextBlock x:Name="ExpiryPopupSubtitleText" FontSize="11" Foreground="#CBD5E1" Margin="0,4,0,0"/>
                         </StackPanel>
-                        <Button Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                        <Button Content="X" FontSize="13" FontWeight="Bold"
                                 Width="30" Height="30" HorizontalAlignment="Right"
-                                Background="#F3F4F6" BorderThickness="0" Click="CloseExpiryPopup_Click"/>
+                                Foreground="#F8FAFC" Background="#374151" BorderThickness="0" Click="CloseExpiryPopup_Click"/>
                     </Grid>
-                    <Border Grid.Row="1" Background="#FEF2F2" CornerRadius="8" Padding="12,9" Margin="0,16,0,10">
-                        <TextBlock Text="Click outside this window to close. Review these items before they expire." FontSize="11" Foreground="#991B1B"/>
+                    <Border Grid.Row="1" Background="#451A03" CornerRadius="8" Padding="12,9" Margin="0,16,0,10">
+                        <TextBlock Text="Click outside this window to close. Review these items before they expire." FontSize="11" Foreground="#FCD34D"/>
                     </Border>
-                    <ListView Grid.Row="2" ItemsSource="{Binding NearExpiryItems}" BorderThickness="0" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListView Grid.Row="2" ItemsSource="{Binding NearExpiryItems}" Background="Transparent" BorderThickness="0" ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListView.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#F3F4F6" BorderThickness="0,0,0,1" Padding="4,12">
+                                <Border BorderBrush="#475569" BorderThickness="0,0,0,1" Padding="4,12">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
@@ -1593,20 +1604,20 @@
                                             <ColumnDefinition Width="115"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
-                                            <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" Foreground="#111827" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding CategoryName, TargetNullValue=Uncategorized}" FontSize="10" Foreground="#9CA3AF" Margin="0,3,0,0"/>
-                                            <TextBlock Text="{Binding StockValue, StringFormat='Value: &#x20B1;{0:N2}'}" FontSize="10" Foreground="#DC2626" Margin="0,2,0,0"/>
+                                            <TextBlock Text="{Binding ProductName}" FontWeight="SemiBold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding CategoryName, TargetNullValue=Uncategorized}" FontSize="10" Foreground="#CBD5E1" Margin="0,3,0,0"/>
+                                            <TextBlock Text="{Binding StockValue, StringFormat='Value: &#x20B1;{0:N2}'}" FontSize="10" Foreground="#FCA5A5" Margin="0,2,0,0"/>
                                         </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding Quantity, StringFormat='{}{0} units'}" VerticalAlignment="Center" FontSize="11" Foreground="#374151"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Quantity, StringFormat='{}{0} units'}" VerticalAlignment="Center" FontSize="11" Foreground="#E5E7EB"/>
                                         <StackPanel Grid.Column="2" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding ExpiryDate, StringFormat='{}{0:MMM d, yyyy}'}" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="#DC2626"/>
+                                            <TextBlock Text="{Binding ExpiryDate, StringFormat='{}{0:MMM d, yyyy}'}" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="#FCA5A5"/>
                                             <TextBlock FontSize="10" HorizontalAlignment="Right" Margin="0,3,0,0">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="#6B7280"/>
+                                                        <Setter Property="Foreground" Value="#CBD5E1"/>
                                                         <Setter Property="Text" Value="{Binding DaysUntilExpiry, StringFormat='{}{0} days left'}"/>
                                                         <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding DaysUntilExpiry}" Value="0"><Setter Property="Text" Value="Expires today"/><Setter Property="Foreground" Value="#DC2626"/></DataTrigger>
+                                                            <DataTrigger Binding="{Binding DaysUntilExpiry}" Value="0"><Setter Property="Text" Value="Expires today"/><Setter Property="Foreground" Value="#FCA5A5"/></DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </TextBlock.Style>

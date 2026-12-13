@@ -24,14 +24,21 @@ namespace SihyuPOSPayroll.Services
         public const string DefaultAdminEmail = "admin@sariquick.com";
         public const string DefaultAdminPassword = "admin123";
 
-        /// <summary>Returns true while an admin still uses either default credential.</summary>
+        /// <summary>
+        /// Returns true only while an admin still uses both default credentials.
+        /// Changing either the email or password dismisses the reminder on future logins.
+        /// </summary>
         public static bool UsesDefaultAdminCredential(UserModel user)
         {
             if (!string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase))
                 return false;
 
-            return string.Equals(user.Email, DefaultAdminEmail, StringComparison.OrdinalIgnoreCase)
-                   || PasswordHasher.Verify(DefaultAdminPassword, user.Password ?? string.Empty);
+            var usesDefaultEmail = string.Equals(
+                user.Email, DefaultAdminEmail, StringComparison.OrdinalIgnoreCase);
+            var usesDefaultPassword = PasswordHasher.Verify(
+                DefaultAdminPassword, user.Password ?? string.Empty);
+
+            return usesDefaultEmail && usesDefaultPassword;
         }
         // ── Login ─────────────────────────────────────────────────────────────
 

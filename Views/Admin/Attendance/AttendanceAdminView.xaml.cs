@@ -19,6 +19,9 @@ namespace SihyuPOSPayroll.Views.Admin.Attendance
         private bool _committingCell;
 
         private readonly EmployeeService _employeeService = new();
+        private readonly WorkScheduleViewModel _workScheduleViewModel = new();
+
+        public WorkScheduleViewModel WorkSchedules => _workScheduleViewModel;
 
         public AttendanceAdminView() : this(new AttendanceAdminViewModel()) { }
 
@@ -45,6 +48,7 @@ namespace SihyuPOSPayroll.Views.Admin.Attendance
             {
                 if (vm.FilterCommand?.CanExecute(null) == true)      vm.FilterCommand.Execute(null);
                 if (vm.LeaveFilterCommand?.CanExecute(null) == true) vm.LeaveFilterCommand.Execute(null);
+                _workScheduleViewModel.Load();
             }
             catch (Exception ex)
             {
@@ -434,29 +438,73 @@ namespace SihyuPOSPayroll.Views.Admin.Attendance
 
         // ── Work Schedules ───────────────────────────────────────────────────
 
-        private void OpenWorkSchedules_Click(object sender, RoutedEventArgs e)
+        private WorkScheduleModel? _editingWorkSchedule;
+
+        private void AddWorkShift_Click(object sender, RoutedEventArgs e)
         {
-            try
+            OpenWorkScheduleDialog(null);
+        }
+
+        private void EditWorkShift_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is WorkScheduleModel schedule)
+                OpenWorkScheduleDialog(schedule);
+        }
+
+        private void DeleteWorkShift_Click(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is not WorkScheduleModel schedule) return;
+
+            if (MessageBox.Show($"Delete work shift '{schedule.Label}'?\nThis will be applied when you click Save Changes.",
+                    "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                return;
+
+            if (_workScheduleViewModel.RemoveCommand.CanExecute(schedule))
+                _workScheduleViewModel.RemoveCommand.Execute(schedule);
+        }
+
+        private void OpenWorkScheduleDialog(WorkScheduleModel? existing)
+        {
+            _editingWorkSchedule = existing;
+            var dialog = new AddWorkSchedule(existing);
+            dialog.DialogClosed += OnWorkScheduleDialogClosed;
+            WorkScheduleDialogHost.Content = dialog;
+            WorkScheduleOverlay.Visibility = Visibility.Visible;
+        }
+
+        private void OnWorkScheduleDialogClosed(WorkScheduleModel? schedule)
+        {
+            WorkScheduleOverlay.Visibility = Visibility.Collapsed;
+            WorkScheduleDialogHost.Content = null;
+
+            var editing = _editingWorkSchedule;
+            _editingWorkSchedule = null;
+            if (schedule == null) return;
+
+            if (editing == null)
             {
-                var host = Window.GetWindow(this);
-                var win = new Window
-                {
-                    Title = "Work Schedules",
-                    Owner = host,
-                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                    SizeToContent = SizeToContent.WidthAndHeight,
-                    MinWidth = 720, MinHeight = 440,
-                    ResizeMode = ResizeMode.CanResize,
-                    Background = Brushes.White,
-                    Content = new WorkScheduleEdit()
-                };
-                win.ShowDialog();
+                _workScheduleViewModel.Schedules.Add(schedule);
+                _workScheduleViewModel.Selected = schedule;
             }
-            catch (Exception ex)
+            else
             {
-                MessageBox.Show("Failed to open Work Schedules.\n\n" + ex.Message,
-                    "Attendance", MessageBoxButton.OK, MessageBoxImage.Error);
+                var target = editing;
+                target.Label = schedule.Label;
+                target.ShiftType = schedule.ShiftType;
+                target.StartTime = schedule.StartTime;
+                target.EndTime = schedule.EndTime;
+                target.Mon = schedule.Mon;
+                target.Tue = schedule.Tue;
+                target.Wed = schedule.Wed;
+                target.Thu = schedule.Thu;
+                target.Fri = schedule.Fri;
+                target.Sat = schedule.Sat;
+                target.Sun = schedule.Sun;
+                target.IsActive = schedule.IsActive;
+                target.UpdatedAt = DateTime.Now;
+                _workScheduleViewModel.SchedulesView.Refresh();
             }
+
         }
 
         // ── Helpers ──────────────────────────────────────────────────────────

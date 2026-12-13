@@ -10,6 +10,9 @@ namespace SihyuPOSPayroll.Models
     {
         private int _id;
         private string _label = string.Empty;
+        private string _shiftType = "Morning";
+        private TimeSpan _startTime = new(9, 0, 0);
+        private TimeSpan _endTime = new(17, 0, 0);
 
         private bool _mon, _tue, _wed, _thu, _fri, _sat, _sun;
         private bool _isActive = true;
@@ -27,6 +30,27 @@ namespace SihyuPOSPayroll.Models
             get => _label;
             set { if (_label != value) { _label = value ?? string.Empty; OnPropertyChanged(); } }
         }
+
+        public string ShiftType
+        {
+            get => _shiftType;
+            set { if (_shiftType != value) { _shiftType = string.IsNullOrWhiteSpace(value) ? "Custom" : value; OnPropertyChanged(); } }
+        }
+
+        public TimeSpan StartTime
+        {
+            get => _startTime;
+            set { if (_startTime != value) { _startTime = value; OnPropertyChanged(); OnPropertyChanged(nameof(TimeRangeText)); } }
+        }
+
+        public TimeSpan EndTime
+        {
+            get => _endTime;
+            set { if (_endTime != value) { _endTime = value; OnPropertyChanged(); OnPropertyChanged(nameof(TimeRangeText)); } }
+        }
+
+        public string TimeRangeText
+            => $"{DateTime.Today.Add(StartTime):h:mm tt} – {DateTime.Today.Add(EndTime):h:mm tt}";
 
         public bool IsActive
         {
@@ -77,7 +101,7 @@ namespace SihyuPOSPayroll.Models
         private string BuildDaysText()
         {
             // Common presets
-            if (Mon && Tue && Wed && Thu && Fri && !Sat && !Sun) return "Mon�Fri";
+            if (Mon && Tue && Wed && Thu && Fri && !Sat && !Sun) return "Mon–Fri";
             if (Mon && Wed && Fri && !Tue && !Thu && !Sat && !Sun) return "MWF";
             if (!Mon && Tue && !Wed && Thu && !Fri && !Sat && !Sun) return "TTh";
             if (Mon && Tue && Wed && Thu && Fri && Sat && Sun) return "Daily";

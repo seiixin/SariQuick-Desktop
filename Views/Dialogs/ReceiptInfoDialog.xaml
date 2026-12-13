@@ -102,6 +102,31 @@
                                    Foreground="#111827" FontSize="13" FontWeight="SemiBold"/>
                     </Grid>
                 </Border>
+                <Border Background="#FFF7E0" BorderBrush="#E7C873" BorderThickness="1"
+                        CornerRadius="6" Padding="12,8" Margin="0,8,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="PAYMENT METHOD" FontSize="9" FontWeight="SemiBold" Foreground="#856404"/>
+                            <TextBlock x:Name="PaymentMethodText" FontSize="13" FontWeight="Bold" Foreground="#14532D"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                            <TextBlock Text="AMOUNT PAID" FontSize="9" FontWeight="SemiBold" Foreground="#856404"/>
+                            <TextBlock x:Name="AmountPaidText" FontSize="13" FontWeight="Bold" Foreground="#14532D"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="12,0,0,0">
+                            <TextBlock Text="BALANCE DUE" FontSize="9" FontWeight="SemiBold" Foreground="#856404"/>
+                            <TextBlock x:Name="BalanceDueText" FontSize="13" FontWeight="Bold" Foreground="#B45309"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <TextBlock x:Name="PaymentNoteText"
+                           Foreground="#856404" FontSize="11" FontStyle="Italic"
+                           TextWrapping="Wrap" Margin="4,6,4,0"/>
             </StackPanel>
 
             <!-- ── Divider ── -->

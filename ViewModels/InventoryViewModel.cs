@@ -1,11 +1,21 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Security;
+using System.Text;
+using System.Xml.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Input;
+using Microsoft.Win32;
 using SihyuPOSPayroll.Models;
 using SihyuPOSPayroll.Services;
 using SihyuPOSPayroll.Views.Admin.Inventory;
@@ -168,6 +178,282 @@ namespace SihyuPOSPayroll.ViewModels
         public ICommand EditItemCommand   { get; }
         public ICommand DeleteItemCommand { get; }
         public ICommand RefreshCommand    { get; }
+
+        public void ShowImportOptions()
+        {
+            var workArea = SystemParameters.WorkArea;
+            var windowWidth = Math.Min(1000, Math.Max(360, workArea.Width - 32));
+            var windowHeight = Math.Min(760, Math.Max(420, workArea.Height - 32));
+
+            var window = new Window
+            {
+                Title = "Import Inventory",
+                Width = windowWidth,
+                Height = windowHeight,
+                MaxWidth = workArea.Width - 16,
+                MaxHeight = workArea.Height - 16,
+                ResizeMode = ResizeMode.NoResize,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Background = Brushes.White,
+                ShowInTaskbar = false
+            };
+
+            var panel = new Grid { Margin = new Thickness(26) };
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            var title = new TextBlock
+            {
+                Text = "Import inventory from Excel or CSV",
+                FontSize = 20,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(Color.FromRgb(17, 24, 39))
+            };
+            Grid.SetRow(title, 0);
+            panel.Children.Add(title);
+
+            var description = new TextBlock
+            {
+                Text = "Use the sample format to prepare your file. Include Barcode, Quantity, Cost, and Price for every item. Product Name and Category are optional.",
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 10, 0, 24),
+                Foreground = new SolidColorBrush(Color.FromRgb(75, 85, 99))
+            };
+            Grid.SetRow(description, 1);
+            panel.Children.Add(description);
+
+            var guideImage = new Image
+            {
+                Source = new BitmapImage(new Uri(
+                    "pack://application:,,,/assets/excel-csv-step-by-step.jpeg",
+                    UriKind.Absolute)),
+                Stretch = System.Windows.Media.Stretch.Uniform,
+                Margin = new Thickness(0, 0, 0, 16),
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            Grid.SetRow(guideImage, 2);
+            panel.Children.Add(guideImage);
+
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+            var download = new Button
+            {
+                Content = "Download Excel Format with Samples",
+                Padding = new Thickness(14, 9, 14, 9),
+                Background = new SolidColorBrush(Color.FromRgb(254, 242, 242)),
+                Foreground = new SolidColorBrush(Color.FromRgb(185, 28, 28)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(248, 113, 113)),
+                FontWeight = FontWeights.SemiBold
+            };
+            download.Click += (_, _) => DownloadInventoryTemplate();
+
+            var close = new Button
+            {
+                Content = "Close",
+                Padding = new Thickness(14, 9, 14, 9),
+                Margin = new Thickness(10, 0, 0, 0),
+                Background = Brushes.White,
+                Foreground = new SolidColorBrush(Color.FromRgb(55, 65, 81)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(209, 213, 219))
+            };
+            close.Click += (_, _) => window.Close();
+
+            var import = new Button
+            {
+                Content = new TextBlock { Text = "Import Now", Foreground = Brushes.White, FontWeight = FontWeights.SemiBold },
+                Padding = new Thickness(18, 9, 18, 9),
+                Margin = new Thickness(10, 0, 0, 0),
+                Background = new SolidColorBrush(Color.FromRgb(220, 38, 38)),
+                Foreground = Brushes.White,
+                BorderBrush = new SolidColorBrush(Color.FromRgb(185, 28, 28)),
+                FontWeight = FontWeights.SemiBold
+            };
+            import.Click += (_, _) => { window.Close(); ImportInventoryFromFile(); };
+            buttons.Children.Add(download);
+            buttons.Children.Add(import);
+            buttons.Children.Add(close);
+            Grid.SetRow(buttons, 3);
+            panel.Children.Add(buttons);
+            window.Content = panel;
+            var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
+            if (owner != null) window.Owner = owner;
+
+            // Dim the inventory page while the modal import guide is open.
+            var previousOwnerOpacity = owner?.Opacity ?? 1.0;
+            if (owner != null) owner.Opacity = 0.45;
+            try
+            {
+                window.ShowDialog();
+            }
+            finally
+            {
+                if (owner != null) owner.Opacity = previousOwnerOpacity;
+            }
+        }
+
+        private static void DownloadInventoryTemplate()
+        {
+            var dialog = new SaveFileDialog
+            {
+                Title = "Download Inventory Excel Format",
+                Filter = "Excel Workbook (*.xlsx)|*.xlsx",
+                FileName = "inventory_import_format.xlsx"
+            };
+            if (dialog.ShowDialog() != true) return;
+
+            try
+            {
+                using var archive = ZipFile.Open(dialog.FileName, ZipArchiveMode.Create);
+                AddZipEntry(archive, "[Content_Types].xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/></Types>");
+                AddZipEntry(archive, "_rels/.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
+                AddZipEntry(archive, "xl/workbook.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\"?><workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets><sheet name=\"Inventory Import\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
+                AddZipEntry(archive, "xl/_rels/workbook.xml.rels", "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>");
+
+                var rows = new[]
+                {
+                    new[] { "Barcode", "Product Name", "Category", "Quantity", "Cost", "Price" },
+                    new[] { "480000000001", "Sample Coffee", "Beverages", "25", "35.00", "50.00" },
+                    new[] { "480000000002", "Sample Biscuit", "Snacks", "40", "10.00", "15.00" }
+                };
+                var sheet = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>");
+                for (var rowIndex = 0; rowIndex < rows.Length; rowIndex++)
+                {
+                    sheet.Append($"<row r=\"{rowIndex + 1}\">");
+                    for (var columnIndex = 0; columnIndex < rows[rowIndex].Length; columnIndex++)
+                    {
+                        var cell = new string((char)('A' + columnIndex), 1) + (rowIndex + 1);
+                        var value = SecurityElement.Escape(rows[rowIndex][columnIndex]);
+                        sheet.Append($"<c r=\"{cell}\" t=\"inlineStr\"><is><t>{value}</t></is></c>");
+                    }
+                    sheet.Append("</row>");
+                }
+                sheet.Append("</sheetData></worksheet>");
+                AddZipEntry(archive, "xl/worksheets/sheet1.xml", sheet.ToString());
+                CenterBannerService.Success("Format Downloaded", "The inventory Excel format with sample rows is ready.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"The inventory format could not be downloaded.\n{ex.Message}", "Download Format", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private static void AddZipEntry(ZipArchive archive, string name, string content)
+        {
+            using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
+            writer.Write(content);
+        }
+
+        public void ImportInventoryFromFile()
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Import Inventory",
+                Filter = "Excel or CSV files (*.xlsx;*.csv)|*.xlsx;*.csv|Excel files (*.xlsx)|*.xlsx|CSV files (*.csv)|*.csv",
+                Multiselect = false
+            };
+            if (dialog.ShowDialog() != true) return;
+
+            try
+            {
+                var rows = InventoryImportParser.Parse(dialog.FileName);
+                var duplicates = rows.GroupBy(r => r.Barcode, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+                if (duplicates.Count > 0)
+                    throw new InvalidDataException($"The file contains duplicate barcodes: {string.Join(", ", duplicates.Take(5))}.");
+
+                var current = _inventoryService.GetAllItems()
+                    .Where(i => !string.IsNullOrWhiteSpace(i.Barcode))
+                    .ToDictionary(i => i.Barcode!, StringComparer.OrdinalIgnoreCase);
+                var conflicts = rows.Where(r => current.TryGetValue(r.Barcode, out var item) &&
+                    (item.Cost != r.Cost || item.Price != r.Price)).ToList();
+
+                var replacePrices = false;
+                if (conflicts.Count > 0)
+                {
+                    var choice = ShowImportConflictDialog(conflicts.Count);
+                    if (choice == ImportConflictChoice.Cancel) return;
+                    replacePrices = choice == ImportConflictChoice.ReplaceCurrent;
+                }
+
+                var added = 0;
+                var updated = 0;
+                foreach (var row in rows)
+                {
+                    if (current.TryGetValue(row.Barcode, out var item))
+                    {
+                        item.Quantity = row.Quantity;
+                        if (replacePrices || !conflicts.Any(c => c.Barcode.Equals(row.Barcode, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            item.Cost = row.Cost;
+                            item.Price = row.Price;
+                        }
+                        if (!string.IsNullOrWhiteSpace(row.ProductName)) item.ProductName = row.ProductName;
+                        if (!string.IsNullOrWhiteSpace(row.CategoryName)) item.CategoryName = row.CategoryName;
+                        if (!_inventoryService.UpdateItem(item)) throw new InvalidOperationException($"Could not update barcode {row.Barcode}.");
+                        updated++;
+                    }
+                    else
+                    {
+                        var itemToAdd = new InventoryItem
+                        {
+                            Barcode = row.Barcode,
+                            ProductName = string.IsNullOrWhiteSpace(row.ProductName) ? $"Imported item {row.Barcode}" : row.ProductName,
+                            CategoryName = row.CategoryName,
+                            Quantity = row.Quantity,
+                            Cost = row.Cost,
+                            Price = row.Price
+                        };
+                        if (!_inventoryService.AddItem(itemToAdd)) throw new InvalidOperationException($"Could not add barcode {row.Barcode}.");
+                        added++;
+                    }
+                }
+
+                RefreshData();
+                CenterBannerService.Success("Inventory Imported", $"Imported {rows.Count} item(s): {added} added, {updated} updated.");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"The inventory file could not be imported.\n{ex.Message}", "Import Inventory", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private enum ImportConflictChoice { ReplaceCurrent, KeepCurrent, Cancel }
+
+        private static ImportConflictChoice ShowImportConflictDialog(int conflictCount)
+        {
+            var result = ImportConflictChoice.Cancel;
+            var window = new Window
+            {
+                Title = "Inventory Import Conflicts",
+                Width = 520,
+                SizeToContent = SizeToContent.Height,
+                ResizeMode = ResizeMode.NoResize,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Background = Brushes.White,
+                ShowInTaskbar = false
+            };
+            var panel = new StackPanel { Margin = new Thickness(24) };
+            panel.Children.Add(new TextBlock { Text = "Some imported items have cost or selling price conflicts with the current inventory.", TextWrapping = TextWrapping.Wrap, FontSize = 15, Foreground = new SolidColorBrush(Color.FromRgb(17, 24, 39)) });
+            panel.Children.Add(new TextBlock { Text = $"{conflictCount} item(s) have conflicting values. Choose how to handle the cost and selling price for these items.", Margin = new Thickness(0, 10, 0, 20), TextWrapping = TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(75, 85, 99)) });
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+
+            Button MakeButton(string text, ImportConflictChoice choice, Brush background, Brush foreground)
+            {
+                var button = new Button { Content = text, Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(8, 0, 0, 0), Background = background, Foreground = foreground, BorderThickness = new Thickness(0), FontWeight = FontWeights.SemiBold };
+                button.Click += (_, _) => { result = choice; window.Close(); };
+                return button;
+            }
+
+            buttons.Children.Add(MakeButton("Replace Existing Values", ImportConflictChoice.ReplaceCurrent, new SolidColorBrush(Color.FromRgb(21, 128, 61)), Brushes.White));
+            buttons.Children.Add(MakeButton("Keep Current Values", ImportConflictChoice.KeepCurrent, new SolidColorBrush(Color.FromRgb(254, 243, 199)), new SolidColorBrush(Color.FromRgb(146, 64, 14))));
+            buttons.Children.Add(MakeButton("Cancel", ImportConflictChoice.Cancel, new SolidColorBrush(Color.FromRgb(229, 231, 235)), new SolidColorBrush(Color.FromRgb(31, 41, 55))));
+            panel.Children.Add(buttons);
+            window.Content = panel;
+            var owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive);
+            if (owner != null) window.Owner = owner;
+            window.ShowDialog();
+            return result;
+        }
 
         // ── KPI properties ────────────────────────────────────────────────────
         private int     _totalItems;

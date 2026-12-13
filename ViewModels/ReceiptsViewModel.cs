@@ -202,11 +202,9 @@ namespace SihyuPOSPayroll.ViewModels
             var target = parameter as ReceiptsModel ?? Selected;
             if (target == null || target.IsVoided) return;
 
-            var dialog = new Views.Dialogs.VoidReceiptDialog
-            {
-                Owner = System.Windows.Application.Current.MainWindow
-            };
-            if (dialog.ShowDialog() != true) return;
+            var dialog = new Views.Dialogs.VoidReceiptDialog();
+            var owner = FindDialogOwner(dialog);
+            if (ShowDialogDimmed(dialog, owner) != true) return;
 
             try
             {
@@ -217,6 +215,49 @@ namespace SihyuPOSPayroll.ViewModels
             {
                 MessageBox.Show($"Failed to void/refund receipt.\n{ex.Message}", "Receipts",
                     MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>
+        /// Finds a usable owner without ever assigning a window as its own owner.
+        /// MainWindow is not always the active host while dialogs are being opened.
+        /// </summary>
+        private static Window? FindDialogOwner(Window dialog)
+        {
+            var windows = System.Windows.Application.Current?.Windows
+                .OfType<Window>()
+                .Where(w => !ReferenceEquals(w, dialog) && w.IsLoaded && w.IsVisible)
+                .ToList();
+
+            if (windows == null || windows.Count == 0)
+                return null;
+
+            return windows.FirstOrDefault(w => w.IsActive)
+                ?? windows.FirstOrDefault(w => ReferenceEquals(w, System.Windows.Application.Current?.MainWindow))
+                ?? windows[0];
+        }
+
+        /// <summary>
+        /// Shows a modal receipt dialog while dimming the full owner window so the
+        /// receipt slip or void form remains the visual focus.
+        /// </summary>
+        private static bool? ShowDialogDimmed(Window dialog, Window? owner)
+        {
+            if (owner != null)
+                dialog.Owner = owner;
+
+            var previousOpacity = owner?.Opacity ?? 1.0;
+            if (owner != null)
+                owner.Opacity = 0.45;
+
+            try
+            {
+                return dialog.ShowDialog();
+            }
+            finally
+            {
+                if (owner != null)
+                    owner.Opacity = previousOpacity;
             }
         }
 
@@ -284,12 +325,8 @@ namespace SihyuPOSPayroll.ViewModels
 
                 // Show themed receipt info dialog
                 var dialog = new ReceiptInfoDialog(details);
-                // Set Owner safely — only if MainWindow is already visible
-                var main = System.Windows.Application.Current.MainWindow;
-                if (main != null && main.IsLoaded && main.IsVisible)
-                    dialog.Owner = main;
-
-                dialog.ShowDialog();
+                var owner = FindDialogOwner(dialog);
+                ShowDialogDimmed(dialog, owner);
 
                 if (dialog.ExportChoice == ReceiptInfoDialog.ReceiptExportChoice.ExportPdf)
                 {
@@ -441,7 +478,14 @@ namespace SihyuPOSPayroll.ViewModels
             MetaRow("Receipt #:", $"{h.ReceiptId}", 0);
             MetaRow("Order #:",   $"{h.OrderId}",   1);
             MetaRow("Date:",       string.IsNullOrWhiteSpace(h.Date) ? "—" : h.Date, 2);
+            MetaRow("Payment:",    h.PaymentMethod == "Credit" ? "UTANG / CREDIT" : h.PaymentMethod, 3);
             root.Children.Add(metaGrid);
+            if (h.PaymentMethod == "Credit")
+            {
+                AddText("UTANG / CREDIT", 12, FontWeights.Bold, TextAlignment.Center, 5, Brushes.DarkRed);
+                if (!string.IsNullOrWhiteSpace(h.PaymentRemarks))
+                    AddText(h.PaymentRemarks, 9, null, TextAlignment.Center, 2, Brushes.Gray);
+            }
             AddRule(6);
 
             // ── Column headers ──
@@ -512,6 +556,8 @@ namespace SihyuPOSPayroll.ViewModels
             totGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             totGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             totGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            if (h.PaymentMethod == "Credit")
+                totGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             void TotRow(string lbl, string val, int rowIdx, bool bold)
             {
@@ -524,6 +570,8 @@ namespace SihyuPOSPayroll.ViewModels
             }
             TotRow("TOTAL",       $"{d.GrandTotal:N2}", 0, true);
             TotRow("Amount Paid", $"{h.Amount:N2}",     1, false);
+            if (h.PaymentMethod == "Credit")
+                TotRow("BALANCE DUE", $"{h.Balance:N2}", 2, true);
             root.Children.Add(totGrid);
             AddRule(6);
 
@@ -579,6 +627,16 @@ namespace SihyuPOSPayroll.ViewModels
             fd.Blocks.Add(Para($"Receipt # : {h.ReceiptId}", 9.5));
             fd.Blocks.Add(Para($"Order #   : {h.OrderId}",   9.5));
             fd.Blocks.Add(Para($"Date      : {(string.IsNullOrWhiteSpace(h.Date) ? "—" : h.Date)}", 9.5, spaceAfter: 3));
+            fd.Blocks.Add(Para($"Payment   : {(h.PaymentMethod == "Credit" ? "UTANG / CREDIT" : h.PaymentMethod)}", 9.5,
+                spaceAfter: h.PaymentMethod == "Credit" ? 0 : 3));
+            if (h.PaymentMethod == "Credit")
+            {
+                fd.Blocks.Add(Para("UTANG / CREDIT", 11, TextAlignment.Center, bold: true,
+                    spaceAfter: 1, fg: Brushes.DarkRed));
+                if (!string.IsNullOrWhiteSpace(h.PaymentRemarks))
+                    fd.Blocks.Add(Para(h.PaymentRemarks, 8.5, TextAlignment.Center,
+                        spaceAfter: 3, fg: Brushes.Gray));
+            }
             fd.Blocks.Add(Para(Dashes(), 8, TextAlignment.Center, fg: Brushes.Gray, spaceAfter: 4));
 
             // ── Items table ──
@@ -655,6 +713,8 @@ namespace SihyuPOSPayroll.ViewModels
             }
             TotRow("TOTAL",       $"{d.GrandTotal:N2}", true);
             TotRow("Amount Paid", $"{h.Amount:N2}",     false);
+            if (h.PaymentMethod == "Credit")
+                TotRow("BALANCE DUE", $"{h.Balance:N2}", true);
             fd.Blocks.Add(totTbl);
 
             fd.Blocks.Add(Para(Dashes(), 8, TextAlignment.Center, fg: Brushes.Gray, spaceAfter: 6));

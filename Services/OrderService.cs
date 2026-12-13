@@ -206,7 +206,11 @@ namespace SihyuPOSPayroll.Services
                 if (order.PaymentStatus == PaymentStatus.Paid)
                     RecordPayment(conn, tx, newOrderId, order);
                 if (order.PaymentStatus == PaymentStatus.Paid && order.PaymentMethod == "Credit" && order.CustomerId.HasValue)
-                    CustomerService.RecordCredit(conn, tx, order.CustomerId.Value, newOrderId, order.TotalAmount, order.PaymentRemarks);
+                {
+                    var outstanding = Math.Max(0m, order.TotalAmount - order.CashReceived);
+                    if (outstanding > 0m)
+                        CustomerService.RecordCredit(conn, tx, order.CustomerId.Value, newOrderId, outstanding, order.PaymentRemarks);
+                }
 
                 tx.Commit();
                 return newOrderId;
@@ -295,7 +299,11 @@ namespace SihyuPOSPayroll.Services
                 if (!wasPaid && nowPaid)
                     RecordPayment(conn, tx, order.Id, order);
                 if (!wasPaid && nowPaid && order.PaymentMethod == "Credit" && order.CustomerId.HasValue)
-                    CustomerService.RecordCredit(conn, tx, order.CustomerId.Value, order.Id, order.TotalAmount, order.PaymentRemarks);
+                {
+                    var outstanding = Math.Max(0m, order.TotalAmount - order.CashReceived);
+                    if (outstanding > 0m)
+                        CustomerService.RecordCredit(conn, tx, order.CustomerId.Value, order.Id, outstanding, order.PaymentRemarks);
+                }
 
                 tx.Commit();
             }
@@ -505,7 +513,7 @@ namespace SihyuPOSPayroll.Services
                 INSERT INTO receipts (order_id, amount_paid, payment_method, cash_received, change_amount, issued_at)
                 VALUES (@oid, @amt, @method, @cash, @change, datetime('now'));";
             ins.Parameters.AddWithValue("@oid", orderId);
-            ins.Parameters.AddWithValue("@amt", (double)(order.PaymentMethod == "Credit" ? 0m : order.TotalAmount));
+            ins.Parameters.AddWithValue("@amt", (double)(order.PaymentMethod == "Credit" ? order.CashReceived : order.TotalAmount));
             ins.Parameters.AddWithValue("@method", order.PaymentMethod ?? "Cash");
             ins.Parameters.AddWithValue("@cash", (double)order.CashReceived);
             ins.Parameters.AddWithValue("@change", (double)order.ChangeAmount);

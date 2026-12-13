@@ -298,6 +298,8 @@
                                 </StackPanel>
                                 <CheckBox x:Name="ChkPOS"      Tag="POS"      Content="POS"             Style="{StaticResource ModuleCheck}"/>
                                 <CheckBox x:Name="ChkReceipts" Tag="Receipts" Content="Receipts"        Style="{StaticResource ModuleCheck}"/>
+                                <CheckBox x:Name="ChkSales"    Tag="Sales"    Content="Sales"          Style="{StaticResource ModuleCheck}"/>
+                                <CheckBox x:Name="ChkUtangLedger" Tag="UtangLedger" Content="Utang Ledger" Style="{StaticResource ModuleCheck}"/>
                             </StackPanel>
                         </Border>
 

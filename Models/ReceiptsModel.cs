@@ -10,6 +10,13 @@
             public string? TableNumber { get; set; }
             public string  Date        { get; set; } = string.Empty;
             public decimal Amount      { get; set; }
+            public decimal OrderTotal  { get; set; }
+            public string  PaymentMethod { get; set; } = "Cash";
+            public decimal CashReceived { get; set; }
+            public decimal ChangeAmount { get; set; }
+            public string  PaymentRemarks { get; set; } = string.Empty;
+            public decimal Balance => string.Equals(PaymentMethod, "Credit", StringComparison.OrdinalIgnoreCase)
+                ? Math.Max(0m, OrderTotal - CashReceived) : 0m;
             public string  Status      { get; set; } = "Active";
             public string  VoidReason  { get; set; } = string.Empty;
             public DateTime? VoidedAt  { get; set; }

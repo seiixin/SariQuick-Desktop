@@ -490,7 +490,10 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
                 {
                     var customer = new Services.CustomerService().GetOrCreate(result.CustomerName);
                     Vm.EditingOrder.CustomerId = customer.Id;
-                    Vm.EditingOrder.PaymentRemarks = $"Credit customer: {customer.Name}";
+                    var borrowerNote = $"UTANG / CREDIT - Borrower: {customer.Name}";
+                    Vm.EditingOrder.PaymentRemarks = string.IsNullOrWhiteSpace(result.Remarks)
+                        ? borrowerNote
+                        : $"{borrowerNote}; {result.Remarks}";
                 }
 
                 int savedOrderId = Vm.SaveEditingAndGetId();

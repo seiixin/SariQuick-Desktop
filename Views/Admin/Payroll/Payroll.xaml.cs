@@ -4,11 +4,12 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Markup;                 // XamlParseException
+using System.Windows.Media;
 using SihyuPOSPayroll.Models;
 using SihyuPOSPayroll.Services;
 using SihyuPOSPayroll.ViewModels;
 using SihyuPOSPayroll.Views.Admin.Payrolls; // AddEditPayroll
-using SihyuPOSPayroll.Views.Admin.Payroll;  // PositionSalaryEdit
+using SihyuPOSPayroll.Views.Layouts;
 
 namespace SihyuPOSPayroll.Views.Admin.Payroll
 {
@@ -171,67 +172,22 @@ namespace SihyuPOSPayroll.Views.Admin.Payroll
             }
         }
 
-        // ===== Open Positions & Salaries (safe DB checks; no unhandled throws) =====
+        // ===== Positions & Salaries shortcut =====
         private void OpenPositionSalary_Click(object sender, RoutedEventArgs e)
         {
-            try
+            GetShell()?.Navigate("Positions");
+        }
+
+        private SidebarViewModel? GetShell()
+        {
+            DependencyObject? current = this;
+            while (current != null)
             {
-                // If you have a centralized conn string (e.g., App.DatabaseServices), pass it here.
-                var service = new PositionSalaryService();
-
-                // Ensure schema exists (non-throwing)
-                if (!service.TryEnsureSchema())
-                {
-                    MessageBox.Show(
-                        "Positions & Salaries isn't ready (schema).\n\n" + (service.LastError ?? "Unknown error."),
-                        "Database Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                // Probe accessibility (non-throwing)
-                if (!service.IsDbReady())
-                {
-                    MessageBox.Show(
-                        "Positions & Salaries table is not accessible.\n\n" + (service.LastError ?? "Unknown error."),
-                        "Database Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                // Open the editor; the view will call VM.Load() on Loaded
-                var vm = new PositionSalaryViewModel(service);
-
-                PositionSalaryEdit setup;
-                try
-                {
-                    setup = new PositionSalaryEdit(vm);
-                }
-                catch (XamlParseException xpe)
-                {
-                    var root = xpe.InnerException ?? xpe;
-                    MessageBox.Show(
-                        $"Failed to open Positions & Salaries (XAML).\n\n{root.GetType().Name}: {root.Message}\n\n{root.StackTrace}",
-                        "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-                catch (Exception ex2)
-                {
-                    var root = ex2.InnerException ?? ex2;
-                    MessageBox.Show(
-                        $"Failed to open Positions & Salaries.\n\n{root.GetType().Name}: {root.Message}\n\n{root.StackTrace}",
-                        "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                setup.CloseRequested += CloseOverlay;
-                ShowOverlay(setup);
+                if (current is FrameworkElement element && element.DataContext is SidebarViewModel shell)
+                    return shell;
+                current = VisualTreeHelper.GetParent(current);
             }
-            catch (Exception ex)
-            {
-                var root = ex.InnerException ?? ex;
-                MessageBox.Show("Failed to open Positions & Salaries.\n\n" +
-                                $"{root.GetType().Name}: {root.Message}\n\n{root.StackTrace}",
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            return null;
         }
 
         public bool DeletePayrollById(int id)

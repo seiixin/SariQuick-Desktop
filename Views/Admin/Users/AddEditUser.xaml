@@ -71,7 +71,7 @@
             <!-- ── Email ──────────────────────────────────────────────────── -->
             <TextBlock Text="Email" FontSize="12" FontWeight="SemiBold"
                        Foreground="#4B6358" Margin="0,0,0,6"/>
-            <Border Background="#161929" CornerRadius="8"
+            <Border Background="#F7FCFA" CornerRadius="8"
                     BorderBrush="#A5D6BE" BorderThickness="1"
                     Margin="0,0,0,16">
                 <Grid>
@@ -80,7 +80,7 @@
                                VerticalAlignment="Center" Margin="12,0,0,0"/>
                     <TextBox x:Name="EmailTextBox"
                              Background="Transparent" BorderThickness="0"
-                             Foreground="#F7FCFA" FontSize="13"
+                             Foreground="#111827" FontSize="13"
                              Padding="34,10,10,10"
                              CaretBrush="#15803D" SelectionBrush="#15803D"/>
                 </Grid>
@@ -89,7 +89,7 @@
             <!-- ── Password ───────────────────────────────────────────────── -->
             <TextBlock Text="Password" FontSize="12" FontWeight="SemiBold"
                        Foreground="#4B6358" Margin="0,0,0,6"/>
-            <Border Background="#161929" CornerRadius="8"
+            <Border Background="#F7FCFA" CornerRadius="8"
                     BorderBrush="#A5D6BE" BorderThickness="1"
                     Margin="0,0,0,4">
                 <Grid>
@@ -98,7 +98,7 @@
                                VerticalAlignment="Center" Margin="12,0,0,0"/>
                     <PasswordBox x:Name="PasswordBox"
                                  Background="Transparent" BorderThickness="0"
-                                 Foreground="#F7FCFA" FontSize="13"
+                                 Foreground="#111827" FontSize="13"
                                  Padding="34,10,10,10"/>
                 </Grid>
             </Border>

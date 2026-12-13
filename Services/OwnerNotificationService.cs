@@ -9,6 +9,46 @@ namespace SihyuPOSPayroll.Services
     public sealed class OwnerNotificationService
     {
         private readonly InventoryService _inventoryService = new();
+        private const string NotificationSettingsPage = "notifications";
+
+        /// <summary>
+        /// Loads notification keys already marked as read by this user.
+        /// Read states are stored in app_settings, so they survive logout and future sessions.
+        /// </summary>
+        public HashSet<string> GetReadNotificationKeys(int userId)
+        {
+            var keys = new HashSet<string>(StringComparer.Ordinal);
+            if (userId <= 0) return keys;
+
+            foreach (var notification in GetNotifications())
+            {
+                if (AppSettingsService.GetIntSetting(
+                        NotificationSettingsPage,
+                        NotificationKey(notification),
+                        defaultValue: 0,
+                        user: userId.ToString()) == 1)
+                {
+                    keys.Add(NotificationKey(notification));
+                }
+            }
+
+            return keys;
+        }
+
+        /// <summary>Persists a notification's read state for the signed-in user.</summary>
+        public void MarkAsRead(OwnerNotification notification, int userId)
+        {
+            if (userId <= 0) return;
+
+            AppSettingsService.SetIntSetting(
+                NotificationSettingsPage,
+                NotificationKey(notification),
+                value: 1,
+                user: userId.ToString());
+        }
+
+        /// <summary>Uses a stable title-based identity so changing alert counts does not reset read state.</summary>
+        public static string NotificationKey(OwnerNotification notification) => notification.Title;
 
         public List<OwnerNotification> GetNotifications()
         {

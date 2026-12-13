@@ -28,6 +28,7 @@
 	<ItemGroup>
 		<Resource Include="assets\SihyuPOS-Logo.png" />
 		<Resource Include="assets\SariQuick-Banner.jfif" />
+		<Resource Include="assets\*-step-by-step*.jpeg" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -6,6 +6,22 @@
 
     <UserControl.Resources>
 
+        <!-- Shared surface for fields that accept cashier input. The focus
+             state makes the editable boundary explicit without changing the
+             textbox bindings or interaction model. -->
+        <Style x:Key="EditableFieldSurface" TargetType="Border">
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="BorderBrush" Value="#15803D"/>
+                    <Setter Property="BorderThickness" Value="1.5"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- Numpad digit key -->
         <Style x:Key="NKey" TargetType="Button">
             <Setter Property="Background"       Value="#DDF2E8"/>
@@ -101,43 +117,104 @@
                 <!-- ===================================================
                      LEFT: Payment fields
                      =================================================== -->
-                <StackPanel Grid.Column="0">
+                <Grid Grid.Column="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ScrollViewer Grid.Row="0"
+                                  MaxHeight="560"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
 
                     <!-- Payment Method -->
-                    <TextBlock Text="Payment Method"
+                    <TextBlock x:Name="PaymentMethodLabel" Text="Payment Method"
                                Foreground="#4B6358" FontWeight="SemiBold" FontSize="12"
                                Margin="0,0,0,6"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                    <StackPanel x:Name="PaymentMethodPanel" Orientation="Horizontal" Margin="0,0,0,16">
                         <RadioButton x:Name="RbCash"    Content="Cash"           GroupName="PM" IsChecked="True"
                                      Foreground="#111827" FontSize="13" Margin="0,0,18,0" Checked="PayMethod_Checked"/>
                         <RadioButton x:Name="RbGcash"   Content="GCash"          GroupName="PM"
                                      Foreground="#111827" FontSize="13" Margin="0,0,18,0" Checked="PayMethod_Checked"/>
                         <RadioButton x:Name="RbOnline"  Content="Online Banking" GroupName="PM"
-                                     Foreground="#111827" FontSize="13"            Checked="PayMethod_Checked"/>
-                        <RadioButton x:Name="RbCredit"  Content="Credit"        GroupName="PM"
+                                     Foreground="#111827" FontSize="13" Margin="0,0,18,0" Checked="PayMethod_Checked"/>
+                        <RadioButton x:Name="RbCredit"  Content="Utang"         GroupName="PM"
                                      Foreground="#111827" FontSize="13" Checked="PayMethod_Checked"/>
                     </StackPanel>
 
-                    <TextBox x:Name="CustomerNameBox" Visibility="Collapsed" Height="32"
-                             Margin="0,0,0,12" ToolTip="Customer name for credit sale"/>
+                    <StackPanel x:Name="BorrowerPanel" Visibility="Collapsed" Margin="0,0,0,12">
+                        <TextBlock Text="Borrower Name"
+                                   Foreground="#4B6358" FontWeight="SemiBold" FontSize="12"
+                                   Margin="0,0,0,6"/>
+                        <ComboBox x:Name="BorrowerSelect"
+                                  Height="42"
+                                  Padding="10,4"
+                                  VerticalContentAlignment="Center"
+                                  Foreground="#111827"
+                                  Background="#FFF8E7"
+                                  BorderBrush="#E7C873"
+                                  SelectionChanged="BorrowerSelect_SelectionChanged"/>
+                        <Border x:Name="OtherBorrowerPanel"
+                                Visibility="Collapsed"
+                                Background="#FFF7E0"
+                                BorderBrush="#E7C873"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="10,10"
+                                Margin="0,8,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Add Borrower Name to Credit Ledger"
+                                           Foreground="#14532D" FontSize="11" FontWeight="SemiBold"
+                                           Margin="0,0,0,5"/>
+                                <TextBox x:Name="CustomerNameBox"
+                                         Height="56"
+                                         MinHeight="56"
+                                         FontSize="15"
+                                         Padding="12,0"
+                                         VerticalContentAlignment="Center"
+                                         TextWrapping="NoWrap"
+                                         Foreground="#111827"
+                                         Background="#FFFDF5"
+                                         BorderBrush="#E7C873"
+                                         BorderThickness="1"
+                                         TextAlignment="Left"
+                                         ToolTip="Borrower name">
+                                    <TextBox.Template>
+                                        <ControlTemplate TargetType="TextBox">
+                                            <Border Background="{TemplateBinding Background}"
+                                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                                    CornerRadius="6">
+                                                <ScrollViewer x:Name="PART_ContentHost"
+                                                              Margin="{TemplateBinding Padding}"
+                                                              VerticalAlignment="Center"
+                                                              HorizontalScrollBarVisibility="Hidden"
+                                                              VerticalScrollBarVisibility="Hidden"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </TextBox.Template>
+                                </TextBox>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
 
                     <!-- Total -->
-                    <TextBlock Text="Total"
+                    <TextBlock x:Name="TotalLabel" Text="Total"
                                Foreground="#4B6358" FontWeight="SemiBold" FontSize="12"
                                Margin="0,0,0,6"/>
-                    <Border Background="#0A2118" CornerRadius="6" Padding="14,10"
-                            BorderBrush="#0D4F30" BorderThickness="1" Margin="0,0,0,12">
+                    <Border Background="#F0F7F2" CornerRadius="6" Padding="14,10"
+                            BorderBrush="#D5E3DA" BorderThickness="1" Margin="0,0,0,12">
                         <TextBlock x:Name="TotalText" Text="&#x20B1;0.00"
-                                   FontSize="26" FontWeight="Bold" Foreground="#15803D"
+                                   FontSize="26" FontWeight="Bold" Foreground="#14532D"
                                    HorizontalAlignment="Right"/>
                     </Border>
 
                     <!-- Cash Received -->
-                    <TextBlock Text="Cash Received"
+                    <TextBlock x:Name="CashReceivedLabel" Text="Cash Received"
                                Foreground="#4B6358" FontWeight="SemiBold" FontSize="12"
                                Margin="0,0,0,6"/>
-                    <Border Background="#161929" CornerRadius="6"
-                            BorderBrush="#15803D" BorderThickness="1.5"
+                    <Border Style="{StaticResource EditableFieldSurface}"
                             Margin="0,0,0,12">
                         <Grid>
                             <TextBlock Text="&#x20B1;" Foreground="#4B6358" FontSize="15"
@@ -145,7 +222,7 @@
                             <TextBox x:Name="CashReceivedBox"
                                      Text="0"
                                      FontSize="20" FontWeight="Bold"
-                                     Foreground="#F7FCFA"
+                                     Foreground="#111827"
                                      Background="Transparent"
                                      BorderThickness="0"
                                      Padding="22,10,10,10"
@@ -162,21 +239,23 @@
                     <TextBlock Text="Change"
                                Foreground="#4B6358" FontWeight="SemiBold" FontSize="12"
                                Margin="0,0,0,6"/>
-                    <Border Background="#0A2118" CornerRadius="6" Padding="14,10"
-                            BorderBrush="#0D4F30" BorderThickness="1" Margin="0,0,0,12">
+                    <Border Background="#F4F6F5" CornerRadius="6" Padding="14,10"
+                            BorderBrush="#D5E3DA" BorderThickness="1" Margin="0,0,0,12">
                         <TextBlock x:Name="ChangeText" Text="&#x20B1;0.00"
-                                   FontSize="22" FontWeight="Bold" Foreground="#15803D"
+                                   FontSize="22" FontWeight="Bold" Foreground="#14532D"
                                    HorizontalAlignment="Right"/>
                     </Border>
 
                     <!-- Paid -->
-                    <TextBlock Text="Paid"
+                    <TextBlock x:Name="PaidLabel" Text="Paid"
                                Foreground="#4B6358" FontWeight="SemiBold" FontSize="12"
                                Margin="0,0,0,6"/>
-                    <Border Background="Transparent" CornerRadius="6" Padding="14,10"
-                            BorderBrush="#A5D6BE" BorderThickness="1" Margin="0,0,0,14">
+                    <Border Background="#F1F5F2" CornerRadius="6" Padding="14,10"
+                            BorderBrush="#E2E8F0" BorderThickness="1" Margin="0,0,0,14"
+                            Opacity="0.92" IsHitTestVisible="False">
                         <TextBlock x:Name="PaidText" Text="&#x20B1;0.00"
-                                   FontSize="15" FontWeight="SemiBold" Foreground="#4B6358"
+                                   FontSize="15" FontWeight="SemiBold" Foreground="#64748B"
+                                   Focusable="False"
                                    HorizontalAlignment="Right"/>
                     </Border>
 
@@ -193,8 +272,7 @@
                     <TextBlock Text="Remarks (Optional)"
                                Foreground="#4B6358" FontWeight="SemiBold" FontSize="12"
                                Margin="0,0,0,6"/>
-                    <Border Background="#F7FCFA" CornerRadius="6"
-                            BorderBrush="#A5D6BE" BorderThickness="1"
+                    <Border Style="{StaticResource EditableFieldSurface}"
                             Margin="0,0,0,24">
                         <TextBox x:Name="RemarksBox"
                                  Height="56"
@@ -207,8 +285,13 @@
                                  BorderThickness="0"/>
                     </Border>
 
-                    <!-- Action buttons -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Actions stay visible even when the borrower fields make
+                         the payment details taller than the available height. -->
+                    <StackPanel Grid.Row="1" Orientation="Horizontal"
+                                HorizontalAlignment="Right" Margin="0,12,0,0">
                         <Button x:Name="PrintBtn"
                                 Padding="20,8" FontSize="13" Cursor="Hand" Margin="0,0,8,0"
                                 Click="Print_Click">
@@ -248,7 +331,7 @@
                                     <Border x:Name="Bg" Background="#15803D" CornerRadius="6"
                                             Padding="{TemplateBinding Padding}">
                                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                            <TextBlock Text="Save"
+                                            <TextBlock x:Name="SaveButtonText" Text="Save"
                                                        FontSize="13" FontWeight="SemiBold"
                                                        Foreground="#DDF2E8"
                                                        HorizontalAlignment="Center"/>
@@ -288,8 +371,7 @@
                             </Button.Template>
                         </Button>
                     </StackPanel>
-
-                </StackPanel>
+                </Grid>
 
                 <!-- ===================================================
                      RIGHT: Numpad
@@ -302,13 +384,17 @@
                         Padding="12">
                     <StackPanel>
 
-                        <!-- Display -->
-                        <Border Background="#F7FCFA" CornerRadius="6" Padding="10,8"
-                                Margin="0,0,0,10" BorderBrush="#A5D6BE" BorderThickness="1">
+                        <!-- Live preview of the value currently buffered for
+                             Cash Received; the code-behind keeps this in sync. -->
+                        <TextBlock Text="Cash entry preview"
+                                   Foreground="#4B6358" FontSize="11" FontWeight="SemiBold"
+                                   Margin="0,0,0,4"/>
+                        <Border Background="#F0F7F2" CornerRadius="6" Padding="10,8"
+                                Margin="0,0,0,10" BorderBrush="#D5E3DA" BorderThickness="1">
                             <TextBlock x:Name="NumpadDisplay"
                                        Text="0"
                                        FontSize="22" FontWeight="Bold"
-                                       Foreground="#15803D"
+                                       Foreground="#14532D"
                                        TextAlignment="Right"/>
                         </Border>
 

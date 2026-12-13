@@ -29,6 +29,10 @@ namespace SihyuPOSPayroll.Views.Dialogs
             OrderIdText.Text     = $"#{h.OrderId}";
             DateText.Text        = string.IsNullOrWhiteSpace(h.Date) ? "—" : h.Date;
             TotalText.Text       = $"₱{details.GrandTotal:N2}";
+            PaymentMethodText.Text = h.PaymentMethod == "Credit" ? "UTANG / CREDIT" : h.PaymentMethod;
+            AmountPaidText.Text    = $"₱{h.Amount:N2}";
+            BalanceDueText.Text    = $"₱{h.Balance:N2}";
+            PaymentNoteText.Text   = h.PaymentMethod == "Credit" ? h.PaymentRemarks : string.Empty;
 
             // Build display-friendly line items
             var rows = details.Lines.Select(l => new LineRow(l)).ToList();

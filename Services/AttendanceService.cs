@@ -13,6 +13,7 @@ namespace SihyuPOSPayroll.Services
         List<AttendanceModel> GetAllAttendances();
         List<AttendanceModel> GetAttendances();
         List<AttendanceModel> GetAttendances(DateTime? filterDate, int? employeeId);
+        List<AttendanceModel> GetAttendances(DateTime? filterDate, string? employeeSearch);
         List<AttendanceModel> GetAttendancesByEmployeeId(int employeeId);
         List<AttendanceModel> GetAttendancesForEmployee(int employeeId);
         List<AttendanceModel> GetAttendancesForEmployee(int employeeId, DateTime from, DateTime to);
@@ -97,6 +98,40 @@ namespace SihyuPOSPayroll.Services
             catch (Exception ex)
             {
                 Console.Error.WriteLine("Error loading filtered attendances: " + ex.Message);
+            }
+            return list;
+        }
+
+        public List<AttendanceModel> GetAttendances(DateTime? filterDate, string? employeeSearch)
+        {
+            var list = new List<AttendanceModel>();
+            try
+            {
+                using var conn = SqliteConnectionFactory.CreateOpenConnection();
+                using var cmd  = conn.CreateCommand();
+
+                var sql = SelectBase + " WHERE 1=1";
+                if (filterDate.HasValue)
+                {
+                    sql += " AND a.date = @FilterDate";
+                    cmd.Parameters.AddWithValue("@FilterDate", filterDate.Value.Date.ToString("yyyy-MM-dd"));
+                }
+
+                if (!string.IsNullOrWhiteSpace(employeeSearch))
+                {
+                    sql += " AND (CAST(a.employee_id AS TEXT) LIKE @EmployeeSearch OR e.full_name LIKE @EmployeeSearch COLLATE NOCASE)";
+                    cmd.Parameters.AddWithValue("@EmployeeSearch", $"%{employeeSearch.Trim()}%");
+                }
+
+                sql += " ORDER BY a.date DESC;";
+                cmd.CommandText = sql;
+
+                using var r = cmd.ExecuteReader();
+                while (r.Read()) list.Add(MapAttendance(r));
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine("Error loading searched attendances: " + ex.Message);
             }
             return list;
         }

@@ -138,6 +138,16 @@
                     <Setter Property="FontWeight" Value="Bold"/>
                     <Setter Property="HorizontalContentAlignment" Value="Center"/>
                 </Style>
+                <Style TargetType="DataGridRow">
+                    <Setter Property="Background" Value="#D9D9D9"/>
+                    <Setter Property="Foreground" Value="Black"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsVoided}" Value="True">
+                            <Setter Property="Background" Value="#FFF1F2"/>
+                            <Setter Property="Foreground" Value="#9F1239"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
             </DataGrid.Resources>
 
             <DataGrid.Columns>
@@ -145,8 +155,14 @@
                 <DataGridTextColumn Header="Order ID"   Binding="{Binding OrderId}"   Width="1.2*"/>
                 <DataGridTextColumn Header="Table"      Binding="{Binding TableNumber}" Width="1.0*"/>
                 <DataGridTextColumn Header="Date"       Binding="{Binding Date}"       Width="1.4*"/>
-                <DataGridTextColumn Header="Amount"
+                <DataGridTextColumn Header="Amount Paid"
                                     Binding="{Binding Amount, StringFormat=\{0:0.##\}}"
+                                    Width="1.2*"/>
+                <DataGridTextColumn Header="Payment Method"
+                                    Binding="{Binding PaymentMethod}"
+                                    Width="1.4*"/>
+                <DataGridTextColumn Header="Balance Due"
+                                    Binding="{Binding Balance, StringFormat=₱\{0:N2\}}"
                                     Width="1.2*"/>
                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="1.1*"/>
 

@@ -44,6 +44,7 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
                     <!-- Sidebar toggle: ‹ when open, › when closed -->
@@ -63,8 +64,15 @@
                                    HorizontalAlignment="Center"/>
                     </Button>
 
+                    <!-- Contextual help guide -->
+                    <components:HelpGuideButton x:Name="HelpGuideButton"
+                                                Grid.Column="2"
+                                                HelpClicked="HelpGuideButton_Click"
+                                                Margin="0,0,8,0"
+                                                VerticalAlignment="Center"/>
+
                     <!-- Notification bell -->
-                    <Button x:Name="NotificationButton" Grid.Column="2"
+                    <Button x:Name="NotificationButton" Grid.Column="3"
                             Style="{StaticResource IconButton}"
                             Width="44" Height="44"
                             Margin="0,0,10,0"
@@ -106,31 +114,62 @@
                AllowsTransparency="True"
                PopupAnimation="Fade"
                Panel.ZIndex="100">
-            <Border Width="380" MaxHeight="480" Background="White" CornerRadius="14"
-                    BorderBrush="#D1EAE0" BorderThickness="1" Padding="18">
+            <Border Width="430" MaxHeight="560" Background="White" CornerRadius="16"
+                    BorderBrush="#D1EAE0" BorderThickness="1" ClipToBounds="True">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <Grid>
-                        <StackPanel>
-                            <TextBlock Text="Owner notifications" FontSize="17" FontWeight="Bold" Foreground="#111827"/>
-                            <TextBlock Text="Live alerts from inventory and sales" FontSize="11" Foreground="#6B7280" Margin="0,3,0,0"/>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <Button x:Name="MarkAllReadButton" Content="Mark all as read"
-                                    Click="MarkAllRead_Click" Style="{StaticResource SecondaryButton}"
-                                    Padding="10,5" FontSize="10" Margin="0,0,6,0"/>
-                            <Button Content="Refresh" Click="RefreshNotifications_Click"
-                                    Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="10"/>
-                        </StackPanel>
-                    </Grid>
-                    <Border Grid.Row="1" Background="#F0FDF4" CornerRadius="7" Padding="10,8" Margin="0,14,0,8">
-                        <TextBlock Text="Alerts refresh automatically while the POS is open." FontSize="10" Foreground="#166534"/>
+                    <Border Grid.Row="0" Background="#F8FAFC"
+                            BorderBrush="#E2E8F0" BorderThickness="0,0,0,1"
+                            Padding="18,15">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="38" Height="38" CornerRadius="11"
+                                    Background="#065F46" VerticalAlignment="Center">
+                                <TextBlock Text="!" FontSize="20" FontWeight="Bold"
+                                           Foreground="White" HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="12,0,10,0" VerticalAlignment="Center">
+                                <TextBlock Text="Owner notifications" FontSize="17" FontWeight="Bold" Foreground="#111827"/>
+                                <TextBlock Text="Live alerts from inventory and sales" FontSize="11" Foreground="#64748B" Margin="0,3,0,0"/>
+                            </StackPanel>
+                            <Button Grid.Column="2" Content="Refresh" Click="RefreshNotifications_Click"
+                                    Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="10"
+                                    VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Row="1" Background="#ECFDF5" CornerRadius="9"
+                            BorderBrush="#A7F3D0" BorderThickness="1"
+                            Padding="11,9" Margin="16,14,16,4">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Stay on top of your store" FontSize="11"
+                                           FontWeight="SemiBold" Foreground="#065F46"/>
+                                <TextBlock Text="Alerts refresh automatically while POS is open."
+                                           FontSize="10" Foreground="#166534" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Button x:Name="MarkAllReadButton" Grid.Column="1"
+                                    Content="Mark all read" Click="MarkAllRead_Click"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Padding="9,5" FontSize="10" Margin="10,0,0,0"
+                                    VerticalAlignment="Center"/>
+                        </Grid>
                     </Border>
                     <ListView x:Name="NotificationList" Grid.Row="2" BorderThickness="0"
+                              Margin="10,4,10,10"
+                              Background="Transparent"
                               ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                 </Grid>
             </Border>
