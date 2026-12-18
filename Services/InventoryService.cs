@@ -3,27 +3,56 @@ using Microsoft.Data.Sqlite;
 using SihyuPOSPayroll.Data;
 using SihyuPOSPayroll.Models;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 
 namespace SihyuPOSPayroll.Services
 {
+    public sealed class InventoryQuantityAdjustment
+    {
+        public int ItemId { get; init; }
+        public int? SetQuantity { get; init; }
+        public int Delta { get; init; }
+        public string Reason { get; init; } = "AI Assistant inventory adjustment";
+    }
+
+    public sealed class InventoryPriceAdjustment
+    {
+        public int ItemId { get; init; }
+        public decimal? SetPrice { get; init; }
+        public decimal? ProfitPerUnit { get; init; }
+        public decimal? ProfitPercent { get; init; }
+        public string Reason { get; init; } = "AI Assistant price adjustment";
+    }
+
     /// <summary>
-    /// CRUD service for the <c>inventory_items</c> table (SQLite).
-    /// Column names are PascalCase to match the existing schema and query patterns.
+    /// CRUD and transactional domain service for the <c>inventory_items</c> table (SQLite).
+    /// Column names are PascalCase (with <c>store_id</c>) to match the existing schema and query patterns.
     /// Schema is created by <see cref="AuthSchemaInitializer"/>.
-    ///
-    /// Notes vs. old MySQL version:
-    ///   • Constructor no longer runs INFORMATION_SCHEMA migrations — columns are
-    ///     defined correctly in the schema from the start (Barcode, Price, ImagePath).
-    ///   • DATE_ADD / CURDATE() replaced with SQLite-compatible date('now', '+7 days').
-    ///   • GetExpiringItems uses date comparison on TEXT 'YYYY-MM-DD' columns which
-    ///     sorts correctly in SQLite.
     /// </summary>
     public class InventoryService
     {
         // Schema is guaranteed by AuthSchemaInitializer — no constructor work needed.
 
         // ── Read ───────────────────────────────────────────────────────────────
+
+        public int GetCurrentStoreId()
+        {
+            try
+            {
+                using var conn = SqliteConnectionFactory.CreateOpenConnection();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT SettingValue FROM SystemSettings WHERE SettingKey = 'StoreId' LIMIT 1;";
+                var raw = cmd.ExecuteScalar() as string;
+                if (int.TryParse(raw, out var storeId) && storeId > 0)
+                    return storeId;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[InventoryService] GetCurrentStoreId: {ex.Message}");
+            }
+            return 1;
+        }
 
         public ObservableCollection<InventoryItem> GetAllItems()
         {
@@ -33,7 +62,7 @@ namespace SihyuPOSPayroll.Services
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
-                    SELECT Id, Barcode, ProductName, CategoryName,
+                    SELECT Id, store_id, Barcode, ProductName, CategoryName, Unit,
                            Quantity, Cost, Price, ExpiryDate, ImagePath
                     FROM   inventory_items
                     ORDER  BY ProductName;";
@@ -49,6 +78,32 @@ namespace SihyuPOSPayroll.Services
             return items;
         }
 
+        public List<InventoryItem> GetItemsByStore(int storeId)
+        {
+            var items = new List<InventoryItem>();
+            try
+            {
+                using var conn = SqliteConnectionFactory.CreateOpenConnection();
+                using var cmd  = conn.CreateCommand();
+                cmd.CommandText = @"
+                    SELECT Id, store_id, Barcode, ProductName, CategoryName, Unit,
+                           Quantity, Cost, Price, ExpiryDate, ImagePath
+                    FROM   inventory_items
+                    WHERE  store_id = @storeId
+                    ORDER  BY ProductName;";
+                cmd.Parameters.AddWithValue("@storeId", storeId);
+
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                    items.Add(MapItem(reader));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[InventoryService] GetItemsByStore: {ex.Message}");
+            }
+            return items;
+        }
+
         public InventoryItem? GetItemByBarcode(string barcode)
         {
             if (string.IsNullOrWhiteSpace(barcode)) return null;
@@ -57,7 +112,7 @@ namespace SihyuPOSPayroll.Services
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
-                    SELECT Id, Barcode, ProductName, CategoryName,
+                    SELECT Id, store_id, Barcode, ProductName, CategoryName, Unit,
                            Quantity, Cost, Price, ExpiryDate, ImagePath
                     FROM   inventory_items
                     WHERE  Barcode = @barcode
@@ -80,7 +135,7 @@ namespace SihyuPOSPayroll.Services
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
-                    SELECT Id, Barcode, ProductName, CategoryName,
+                    SELECT Id, store_id, Barcode, ProductName, CategoryName, Unit,
                            Quantity, Cost, Price, ExpiryDate, ImagePath
                     FROM   inventory_items
                     WHERE  Id = @id;";
@@ -105,7 +160,7 @@ namespace SihyuPOSPayroll.Services
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
-                    SELECT Id, Barcode, ProductName, CategoryName,
+                    SELECT Id, store_id, Barcode, ProductName, CategoryName, Unit,
                            Quantity, Cost, Price, ExpiryDate, ImagePath
                     FROM   inventory_items
                     WHERE  ProductName  LIKE @q
@@ -134,7 +189,7 @@ namespace SihyuPOSPayroll.Services
                 using var cmd  = conn.CreateCommand();
                 // TEXT date comparison works correctly for ISO-8601 'YYYY-MM-DD' strings.
                 cmd.CommandText = @"
-                    SELECT Id, Barcode, ProductName, CategoryName,
+                    SELECT Id, store_id, Barcode, ProductName, CategoryName, Unit,
                            Quantity, Cost, Price, ExpiryDate, ImagePath
                     FROM   inventory_items
                     WHERE  ExpiryDate IS NOT NULL
@@ -159,7 +214,7 @@ namespace SihyuPOSPayroll.Services
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
-                    SELECT Id, Barcode, ProductName, CategoryName,
+                    SELECT Id, store_id, Barcode, ProductName, CategoryName, Unit,
                            Quantity, Cost, Price, ExpiryDate, ImagePath
                     FROM   inventory_items
                     WHERE  Quantity <= @threshold
@@ -184,24 +239,11 @@ namespace SihyuPOSPayroll.Services
             try
             {
                 using var conn = SqliteConnectionFactory.CreateOpenConnection();
-                using var cmd  = conn.CreateCommand();
-                cmd.CommandText = @"
-                    INSERT INTO inventory_items
-                        (Barcode, ProductName, CategoryName, Quantity, Cost, Price, ExpiryDate, ImagePath)
-                    VALUES
-                        (@barcode, @productName, @categoryName, @quantity, @cost, @price, @expiryDate, @imagePath);";
-
-                BindItemParams(cmd, item);
-                bool created = cmd.ExecuteNonQuery() > 0;
-                if (created)
-                {
-                    using var idCmd = conn.CreateCommand();
-                    idCmd.CommandText = "SELECT last_insert_rowid();";
-                    int id = Convert.ToInt32(idCmd.ExecuteScalar());
-                    RecordMovement(conn, id, item.Quantity, item.Quantity, item.Cost,
-                        "Restock", item.Supplier ?? string.Empty, "Initial inventory item");
-                }
-                return created;
+                using var tx = conn.BeginTransaction();
+                int id = CreateItemWithinTransaction(conn, tx, item, recordInitialMovement: true);
+                item.Id = id;
+                tx.Commit();
+                return id > 0;
             }
             catch (Exception ex)
             {
@@ -210,7 +252,121 @@ namespace SihyuPOSPayroll.Services
             }
         }
 
+        /// <summary>
+        /// Creates a new inventory item inside an active <see cref="SqliteTransaction"/>,
+        /// ensuring its category exists in <c>inventory_categories</c>.
+        /// </summary>
+        public int CreateItemWithinTransaction(SqliteConnection conn, SqliteTransaction tx, InventoryItem item,
+            bool recordInitialMovement = true)
+        {
+            if (item == null) throw new ArgumentNullException(nameof(item));
+            if (string.IsNullOrWhiteSpace(item.ProductName))
+                throw new InvalidOperationException("Product name is required.");
+
+            if (!string.IsNullOrWhiteSpace(item.CategoryName))
+            {
+                using var catCmd = conn.CreateCommand();
+                catCmd.Transaction = tx;
+                catCmd.CommandText = "INSERT OR IGNORE INTO inventory_categories (Name) VALUES (@name);";
+                catCmd.Parameters.AddWithValue("@name", item.CategoryName.Trim());
+                catCmd.ExecuteNonQuery();
+            }
+
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = @"
+                INSERT INTO inventory_items
+                    (store_id, Barcode, ProductName, CategoryName, Unit, Quantity, Cost, Price, ExpiryDate, ImagePath)
+                VALUES
+                    (@storeId, @barcode, @productName, @categoryName, @unit, @quantity, @cost, @price, @expiryDate, @imagePath);";
+
+            BindItemParams(cmd, item);
+            if (cmd.ExecuteNonQuery() <= 0)
+                throw new InvalidOperationException($"Failed to create inventory item '{item.ProductName}'.");
+
+            using var idCmd = conn.CreateCommand();
+            idCmd.Transaction = tx;
+            idCmd.CommandText = "SELECT last_insert_rowid();";
+            int id = Convert.ToInt32(idCmd.ExecuteScalar());
+            item.Id = id;
+
+            if (recordInitialMovement)
+            {
+                RecordMovement(conn, tx, id, item.Quantity, item.Quantity, item.Cost,
+                    "Restock", item.Supplier ?? string.Empty, "Initial inventory item");
+            }
+
+            return id;
+        }
+
         // ── Update ─────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Posts a positive stock addition inside an active <see cref="SqliteTransaction"/>
+        /// and records a <c>Restock</c> row in <c>inventory_movements</c>.
+        /// </summary>
+        public (int BeforeQuantity, int AfterQuantity, string ProductName) AddStockWithinTransaction(
+            SqliteConnection conn,
+            SqliteTransaction tx,
+            int itemId,
+            int storeId,
+            int quantityToAdd,
+            decimal? unitCost,
+            string supplier,
+            string remarks)
+        {
+            if (quantityToAdd <= 0)
+                throw new InvalidOperationException($"Quantity to add for item {itemId} must be greater than zero.");
+
+            int beforeQuantity;
+            string productName;
+            decimal currentCost;
+
+            using (var selectCmd = conn.CreateCommand())
+            {
+                selectCmd.Transaction = tx;
+                selectCmd.CommandText = @"
+                    SELECT Quantity, ProductName, Cost
+                    FROM   inventory_items
+                    WHERE  Id = @id AND store_id = @storeId
+                    LIMIT  1;";
+                selectCmd.Parameters.AddWithValue("@id", itemId);
+                selectCmd.Parameters.AddWithValue("@storeId", storeId);
+
+                using var reader = selectCmd.ExecuteReader();
+                if (!reader.Read())
+                    throw new InvalidOperationException($"Inventory item #{itemId} was not found for store {storeId}.");
+
+                beforeQuantity = reader.GetInt32(0);
+                productName = reader.GetString(1);
+                currentCost = Convert.ToDecimal(reader.GetValue(2));
+            }
+
+            int afterQuantity = beforeQuantity + quantityToAdd;
+            decimal effectiveCost = unitCost.HasValue && unitCost.Value > 0m ? unitCost.Value : currentCost;
+
+            using (var updateCmd = conn.CreateCommand())
+            {
+                updateCmd.Transaction = tx;
+                updateCmd.CommandText = @"
+                    UPDATE inventory_items
+                    SET    Quantity  = @after,
+                           Cost      = @cost,
+                           UpdatedAt = datetime('now')
+                    WHERE  Id = @id AND store_id = @storeId;";
+                updateCmd.Parameters.AddWithValue("@after", afterQuantity);
+                updateCmd.Parameters.AddWithValue("@cost", effectiveCost);
+                updateCmd.Parameters.AddWithValue("@id", itemId);
+                updateCmd.Parameters.AddWithValue("@storeId", storeId);
+                if (updateCmd.ExecuteNonQuery() == 0)
+                    throw new InvalidOperationException($"Failed to update stock for inventory item #{itemId}.");
+            }
+
+            RecordMovement(conn, tx, itemId, quantityToAdd, afterQuantity, effectiveCost,
+                "Restock", supplier ?? string.Empty, remarks ?? string.Empty);
+
+            return (beforeQuantity, afterQuantity, productName);
+        }
 
         /// <summary>
         /// Atomically increments the Quantity of an item by <paramref name="delta"/> (default +1).
@@ -262,7 +418,7 @@ namespace SihyuPOSPayroll.Services
                 string productName = reader.GetString(0);
                 decimal cost = Convert.ToDecimal(reader.GetValue(1));
                 reader.Close();
-                RecordMovement(conn, itemId, delta, newQuantity, cost,
+                RecordMovement(conn, null, itemId, delta, newQuantity, cost,
                     delta >= 0 ? "Restock" : "Adjustment", supplier, remarks);
                 return newQuantity;
             }
@@ -271,6 +427,129 @@ namespace SihyuPOSPayroll.Services
                 System.Diagnostics.Debug.WriteLine($"[InventoryService] IncrementItemQuantity: {ex.Message}");
                 return -1;
             }
+        }
+
+        public List<(int ItemId, string ProductName, int BeforeQuantity, int AfterQuantity)> ApplyQuantityAdjustments(
+            int storeId, IReadOnlyList<InventoryQuantityAdjustment> adjustments, string remarks)
+        {
+            if (adjustments == null || adjustments.Count == 0)
+                throw new InvalidOperationException("No inventory adjustments were supplied.");
+
+            using var conn = SqliteConnectionFactory.CreateOpenConnection();
+            using var tx = conn.BeginTransaction();
+            var results = new List<(int ItemId, string ProductName, int BeforeQuantity, int AfterQuantity)>();
+
+            foreach (var adjustment in adjustments)
+            {
+                if (adjustment.ItemId <= 0)
+                    throw new InvalidOperationException("Invalid inventory item selected.");
+                if (adjustment.SetQuantity.HasValue && adjustment.Delta != 0)
+                    throw new InvalidOperationException("An adjustment cannot use both set quantity and delta.");
+                if (adjustment.SetQuantity is < 0)
+                    throw new InvalidOperationException("Quantity cannot be negative.");
+
+                int beforeQuantity;
+                string productName;
+                decimal cost;
+                using (var select = conn.CreateCommand())
+                {
+                    select.Transaction = tx;
+                    select.CommandText = @"SELECT Quantity, ProductName, Cost FROM inventory_items WHERE Id = @id AND store_id = @storeId LIMIT 1;";
+                    select.Parameters.AddWithValue("@id", adjustment.ItemId);
+                    select.Parameters.AddWithValue("@storeId", storeId);
+                    using var reader = select.ExecuteReader();
+                    if (!reader.Read())
+                        throw new InvalidOperationException($"Inventory item #{adjustment.ItemId} was not found in the current store.");
+                    beforeQuantity = reader.GetInt32(0);
+                    productName = reader.GetString(1);
+                    cost = Convert.ToDecimal(reader.GetValue(2));
+                }
+
+                var afterQuantity = adjustment.SetQuantity ?? checked(beforeQuantity + adjustment.Delta);
+                if (afterQuantity < 0)
+                    throw new InvalidOperationException($"{productName} cannot go below zero stock.");
+
+                using (var update = conn.CreateCommand())
+                {
+                    update.Transaction = tx;
+                    update.CommandText = @"UPDATE inventory_items SET Quantity = @quantity, UpdatedAt = datetime('now') WHERE Id = @id AND store_id = @storeId;";
+                    update.Parameters.AddWithValue("@quantity", afterQuantity);
+                    update.Parameters.AddWithValue("@id", adjustment.ItemId);
+                    update.Parameters.AddWithValue("@storeId", storeId);
+                    if (update.ExecuteNonQuery() != 1)
+                        throw new InvalidOperationException($"Failed to update {productName}.");
+                }
+
+                var quantityDelta = afterQuantity - beforeQuantity;
+                if (quantityDelta != 0)
+                    RecordMovement(conn, tx, adjustment.ItemId, quantityDelta, afterQuantity, cost,
+                        "AI Adjustment", "AI Assistant", string.IsNullOrWhiteSpace(adjustment.Reason) ? remarks : adjustment.Reason);
+
+                results.Add((adjustment.ItemId, productName, beforeQuantity, afterQuantity));
+            }
+
+            tx.Commit();
+            return results;
+        }
+
+        public List<(int ItemId, string ProductName, decimal BeforePrice, decimal AfterPrice)> ApplyPriceAdjustments(
+            int storeId, IReadOnlyList<InventoryPriceAdjustment> adjustments)
+        {
+            if (adjustments == null || adjustments.Count == 0)
+                throw new InvalidOperationException("No inventory price adjustments were supplied.");
+
+            using var conn = SqliteConnectionFactory.CreateOpenConnection();
+            using var tx = conn.BeginTransaction();
+            var results = new List<(int ItemId, string ProductName, decimal BeforePrice, decimal AfterPrice)>();
+
+            foreach (var adjustment in adjustments)
+            {
+                var priceModes = (adjustment.SetPrice.HasValue ? 1 : 0) +
+                                 (adjustment.ProfitPerUnit.HasValue ? 1 : 0) +
+                                 (adjustment.ProfitPercent.HasValue ? 1 : 0);
+                if (adjustment.ItemId <= 0 || priceModes != 1)
+                    throw new InvalidOperationException("Invalid selling price adjustment.");
+
+                string productName;
+                decimal cost;
+                decimal beforePrice;
+                using (var select = conn.CreateCommand())
+                {
+                    select.Transaction = tx;
+                    select.CommandText = @"SELECT ProductName, Cost, Price FROM inventory_items WHERE Id = @id AND store_id = @storeId LIMIT 1;";
+                    select.Parameters.AddWithValue("@id", adjustment.ItemId);
+                    select.Parameters.AddWithValue("@storeId", storeId);
+                    using var reader = select.ExecuteReader();
+                    if (!reader.Read())
+                        throw new InvalidOperationException($"Inventory item #{adjustment.ItemId} was not found in the current store.");
+                    productName = reader.GetString(0);
+                    cost = Convert.ToDecimal(reader.GetValue(1));
+                    beforePrice = Convert.ToDecimal(reader.GetValue(2));
+                }
+
+                var afterPrice = adjustment.SetPrice
+                    ?? (adjustment.ProfitPerUnit.HasValue
+                        ? cost + adjustment.ProfitPerUnit.Value
+                        : cost + (cost * adjustment.ProfitPercent!.Value / 100m));
+                if (afterPrice <= 0m)
+                    throw new InvalidOperationException($"Selling price for {productName} must be greater than zero.");
+
+                using (var update = conn.CreateCommand())
+                {
+                    update.Transaction = tx;
+                    update.CommandText = @"UPDATE inventory_items SET Price = @price, UpdatedAt = datetime('now') WHERE Id = @id AND store_id = @storeId;";
+                    update.Parameters.AddWithValue("@price", afterPrice);
+                    update.Parameters.AddWithValue("@id", adjustment.ItemId);
+                    update.Parameters.AddWithValue("@storeId", storeId);
+                    if (update.ExecuteNonQuery() != 1)
+                        throw new InvalidOperationException($"Failed to update selling price for {productName}.");
+                }
+
+                results.Add((adjustment.ItemId, productName, beforePrice, afterPrice));
+            }
+
+            tx.Commit();
+            return results;
         }
 
         public bool UpdateItem(InventoryItem item)
@@ -291,9 +570,11 @@ namespace SihyuPOSPayroll.Services
                 using var cmd  = conn.CreateCommand();
                 cmd.CommandText = @"
                     UPDATE inventory_items SET
+                        store_id     = @storeId,
                         Barcode      = @barcode,
                         ProductName  = @productName,
                         CategoryName = @categoryName,
+                        Unit         = @unit,
                         Quantity     = @quantity,
                         Cost         = @cost,
                         Price        = @price,
@@ -306,7 +587,7 @@ namespace SihyuPOSPayroll.Services
                 cmd.Parameters.AddWithValue("@id", item.Id);
                 bool updated = cmd.ExecuteNonQuery() > 0;
                 if (updated && item.Quantity != previousQuantity)
-                    RecordMovement(conn, item.Id, item.Quantity - previousQuantity, item.Quantity,
+                    RecordMovement(conn, null, item.Id, item.Quantity - previousQuantity, item.Quantity,
                         item.Cost, item.Quantity > previousQuantity ? "Restock" : "Adjustment",
                         item.Supplier ?? string.Empty, "Manual inventory update");
                 return updated;
@@ -361,10 +642,11 @@ namespace SihyuPOSPayroll.Services
             return Convert.ToDecimal(cmd.ExecuteScalar());
         }
 
-        private static void RecordMovement(SqliteConnection conn, int itemId, int delta, int quantityAfter,
+        private static void RecordMovement(SqliteConnection conn, SqliteTransaction? tx, int itemId, int delta, int quantityAfter,
             decimal unitCost, string type, string supplier, string remarks)
         {
             using var cmd = conn.CreateCommand();
+            if (tx != null) cmd.Transaction = tx;
             cmd.CommandText = @"
                 INSERT INTO inventory_movements
                     (InventoryItemId, QuantityDelta, QuantityAfter, UnitCost, TotalCost,
@@ -412,11 +694,13 @@ namespace SihyuPOSPayroll.Services
         private static InventoryItem MapItem(SqliteDataReader r) => new InventoryItem
         {
             Id           = r.GetInt32(r.GetOrdinal("Id")),
+            StoreId      = r.IsDBNull(r.GetOrdinal("store_id")) ? 1 : r.GetInt32(r.GetOrdinal("store_id")),
             Barcode      = r.IsDBNull(r.GetOrdinal("Barcode"))      ? null : r.GetString(r.GetOrdinal("Barcode")),
             ProductName  = r.GetString(r.GetOrdinal("ProductName")),
             CategoryName = r.IsDBNull(r.GetOrdinal("CategoryName")) ? null : r.GetString(r.GetOrdinal("CategoryName")),
+            Unit         = r.IsDBNull(r.GetOrdinal("Unit")) ? "pcs" : r.GetString(r.GetOrdinal("Unit")),
             Quantity     = r.GetInt32(r.GetOrdinal("Quantity")),
-            Cost        = Convert.ToDecimal(r.GetValue(r.GetOrdinal("Cost"))),
+            Cost         = Convert.ToDecimal(r.GetValue(r.GetOrdinal("Cost"))),
             Price        = Convert.ToDecimal(r.GetValue(r.GetOrdinal("Price"))),
             ExpiryDate   = r.IsDBNull(r.GetOrdinal("ExpiryDate"))   ? null
                                : DateTime.TryParse(r.GetString(r.GetOrdinal("ExpiryDate")), out var d) ? d : null,
@@ -425,9 +709,11 @@ namespace SihyuPOSPayroll.Services
 
         private static void BindItemParams(SqliteCommand cmd, InventoryItem item)
         {
+            cmd.Parameters.AddWithValue("@storeId",      item.StoreId > 0 ? item.StoreId : 1);
             cmd.Parameters.AddWithValue("@barcode",      (object?)item.Barcode      ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@productName",  item.ProductName);
+            cmd.Parameters.AddWithValue("@productName",  item.ProductName.Trim());
             cmd.Parameters.AddWithValue("@categoryName", (object?)item.CategoryName ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@unit",         string.IsNullOrWhiteSpace(item.Unit) ? "pcs" : item.Unit.Trim());
             cmd.Parameters.AddWithValue("@quantity",     item.Quantity);
             cmd.Parameters.AddWithValue("@cost",         item.Cost);
             cmd.Parameters.AddWithValue("@price",        item.Price);

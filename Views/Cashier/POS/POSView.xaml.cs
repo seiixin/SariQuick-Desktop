@@ -459,10 +459,41 @@ namespace SihyuPOSPayroll.Views.Cashier.POS
             int     orderId = Vm.EditingOrder?.Id ?? 0;
 
             var dialog = new SettlePaymentDialog(total, orderId);
-            dialog.DialogClosed += OnSettlePaymentDialogClosed;
+            var owner = Window.GetWindow(this);
+            var popupWindow = new Window
+            {
+                Title = "Settle Payment",
+                Owner = owner,
+                WindowStartupLocation = owner == null
+                    ? WindowStartupLocation.CenterScreen
+                    : WindowStartupLocation.CenterOwner,
+                WindowStyle = WindowStyle.None,
+                AllowsTransparency = true,
+                Background = Brushes.Transparent,
+                ShowInTaskbar = false,
+                ResizeMode = ResizeMode.NoResize,
+                Width = owner?.ActualWidth > 0 ? owner.ActualWidth : SystemParameters.WorkArea.Width,
+                Height = owner?.ActualHeight > 0 ? owner.ActualHeight : SystemParameters.WorkArea.Height,
+                Content = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromArgb(178, 0, 0, 0)),
+                    Padding = new Thickness(48),
+                    Child = new ContentPresenter
+                    {
+                        Content = dialog,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center
+                    }
+                }
+            };
 
-            DialogHost.Content       = dialog;
-            DialogOverlay.Visibility = Visibility.Visible;
+            dialog.DialogClosed += (sender, result) =>
+            {
+                OnSettlePaymentDialogClosed(sender, result);
+                popupWindow.Close();
+            };
+
+            popupWindow.ShowDialog();
         }
 
         private void OnSettlePaymentDialogClosed(object? sender, Models.SettlePaymentResult? result)

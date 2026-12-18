@@ -72,6 +72,7 @@ namespace SihyuPOSPayroll.Data
             MigrateAttendanceDropUnique(conn);
             MigratePaymentAndReconciliationSchema(conn);
             MigrateReceiptVoidSchema(conn);
+            MigrateInventoryReceivingAndAuditSchema(conn);
             ExecuteSql(conn, @"
                 CREATE TABLE IF NOT EXISTS inventory_movements (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -199,6 +200,37 @@ namespace SihyuPOSPayroll.Data
                 CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_logs(entity_type, entity_id);
                 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at);
             ", "Receipt void/refund and audit schema");
+        }
+
+        private static void MigrateInventoryReceivingAndAuditSchema(SqliteConnection conn)
+        {
+            AddColumnIfMissing(conn, "inventory_items", "store_id", "INTEGER NOT NULL DEFAULT 1");
+            AddColumnIfMissing(conn, "inventory_items", "Unit", "TEXT NOT NULL DEFAULT 'pcs'");
+
+            ExecuteSql(conn, @"
+                CREATE INDEX IF NOT EXISTS idx_inv_store ON inventory_items(store_id);
+                CREATE TABLE IF NOT EXISTS ai_assistant_audit (
+                    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+                    store_id          INTEGER NOT NULL DEFAULT 1,
+                    user_id           INTEGER,
+                    idempotency_key   TEXT    NOT NULL UNIQUE,
+                    draft_id          TEXT    NOT NULL,
+                    receipt_reference TEXT    NOT NULL DEFAULT '',
+                    receipt_hash      TEXT    NOT NULL DEFAULT '',
+                    supplier          TEXT    NOT NULL DEFAULT '',
+                    receipt_date      TEXT    NOT NULL DEFAULT '',
+                    receipt_total     REAL    NOT NULL DEFAULT 0,
+                    created_item_ids  TEXT    NOT NULL DEFAULT '[]',
+                    updated_item_ids  TEXT    NOT NULL DEFAULT '[]',
+                    quantity_changes  TEXT    NOT NULL DEFAULT '[]',
+                    status            TEXT    NOT NULL DEFAULT 'Posted',
+                    summary           TEXT    NOT NULL DEFAULT '',
+                    created_at        TEXT    NOT NULL DEFAULT (datetime('now'))
+                );
+                CREATE INDEX IF NOT EXISTS idx_ai_audit_store ON ai_assistant_audit(store_id, created_at);
+                CREATE INDEX IF NOT EXISTS idx_ai_audit_draft ON ai_assistant_audit(draft_id);
+                CREATE INDEX IF NOT EXISTS idx_ai_audit_hash  ON ai_assistant_audit(store_id, receipt_hash);
+            ", "AI receiving audit and inventory store columns");
         }
 
         private static void AddColumnIfMissing(SqliteConnection conn, string table, string column, string definition)
@@ -355,9 +387,11 @@ namespace SihyuPOSPayroll.Data
             -- Column names are PascalCase to match the existing InventoryService queries.
             CREATE TABLE IF NOT EXISTS inventory_items (
                 Id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                store_id     INTEGER NOT NULL DEFAULT 1,
                 Barcode      TEXT,
                 ProductName  TEXT    NOT NULL,
                 CategoryName TEXT,
+                Unit         TEXT    NOT NULL DEFAULT 'pcs',
                 Quantity     INTEGER NOT NULL DEFAULT 0,
                 Cost         REAL    NOT NULL DEFAULT 0,
                 Price        REAL    NOT NULL DEFAULT 0,
@@ -864,7 +898,9 @@ namespace SihyuPOSPayroll.Data
             {
                 cmd.CommandText = @"
                     INSERT OR IGNORE INTO SystemSettings (SettingKey, SettingValue)
-                    VALUES ('StoreName', 'SariQuick');";
+                    VALUES ('StoreName', 'SariQuick');
+                    INSERT OR IGNORE INTO SystemSettings (SettingKey, SettingValue)
+                    VALUES ('StoreId', '1');";
                 cmd.ExecuteNonQuery();
             }
         }

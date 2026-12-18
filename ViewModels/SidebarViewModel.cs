@@ -11,6 +11,7 @@ using System.Windows.Media.Imaging;
 using SihyuPOSPayroll.Models;
 using SihyuPOSPayroll.Services;
 using SihyuPOSPayroll.Views.Admin.Attendance;
+using SihyuPOSPayroll.Views.Admin.Assistant;
 using SihyuPOSPayroll.Views.Admin.Categories;
 using SihyuPOSPayroll.Views.Admin.Database;
 using SihyuPOSPayroll.Views.Admin.Dashboard;
@@ -271,6 +272,7 @@ namespace SihyuPOSPayroll.ViewModels
             ("Positions",        "\uE821", "ADMIN TOOLS",    "Positions"),
             ("Payroll",          "\uE8C7", "ADMIN TOOLS",    "Payroll"),
             ("Database",         "\uE9F9", "ADMIN TOOLS",    "Database"),
+            ("AI Assistant",     "\uE8D4", "ADMIN TOOLS",    "AiAssistant"),
 
             // MY TOOLS — self-service items visible to all roles (including Employee)
             ("Attendance",       "\uE7EF", "MY TOOLS",       "Attendance"),
@@ -379,6 +381,7 @@ namespace SihyuPOSPayroll.ViewModels
                     Inventory                           => "Inventory",
                     Views.Admin.Categories.CategoriesView => "Categories",
                     Views.Admin.Database.Database       => "Database",
+                    AiOwnerAssistant                    => "AiAssistant",
                     Receipts                            => "Receipts",
                     Views.Cashier.POS.POSView           => "POS",
                     _                                   => string.Empty,
@@ -410,6 +413,7 @@ namespace SihyuPOSPayroll.ViewModels
             "Inventory"       => "Inventory",
             "Categories"      => "Categories",
             "Database"        => "Database",
+            "AI Assistant"   => "AiAssistant",
             "Orders"          => "Orders",
             "Receipts"        => "Receipts",
             "POS"             => "POS",
@@ -431,6 +435,7 @@ namespace SihyuPOSPayroll.ViewModels
                 AttendanceAdminView              => "Attendance",
                 Inventory                        => "Inventory",
                 Receipts                         => "Receipts",
+                AiOwnerAssistant                 => "AiAssistant",
                 UtangLedger                      => "UtangLedger",
                 Sales                            => "Sales",
                 _                                => string.Empty,
@@ -498,6 +503,11 @@ namespace SihyuPOSPayroll.ViewModels
 
                 case "database":
                     if (IsAdmin) CurrentView = new Database();
+                    break;
+
+                case "ai assistant":
+                case "aiassistant":
+                    if (IsAdmin) CurrentView = new AiOwnerAssistant();
                     break;
 
                 case "receipts":

@@ -43,7 +43,23 @@ namespace SihyuPOSPayroll.Views.Admin.Dashboard
             var dialog = new RenameStoreDialog(SettingsService.Instance.StoreName);
             var window = Window.GetWindow(this);
             if (window != null) dialog.Owner = window;
-            if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.NewName))
+
+            var previousOpacity = window?.Opacity ?? 1.0;
+            if (window != null)
+                window.Opacity = 0.45;
+
+            bool accepted;
+            try
+            {
+                accepted = dialog.ShowDialog() == true;
+            }
+            finally
+            {
+                if (window != null)
+                    window.Opacity = previousOpacity;
+            }
+
+            if (accepted && !string.IsNullOrWhiteSpace(dialog.NewName))
                 SettingsService.Instance.SaveStoreName(dialog.NewName);
         }
 

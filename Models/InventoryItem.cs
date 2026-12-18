@@ -5,9 +5,11 @@ namespace SihyuPOSPayroll.Models
     public class InventoryItem
     {
         public int      Id           { get; set; }
+        public int      StoreId      { get; set; } = 1;
         public string?  Barcode      { get; set; }
         public string   ProductName  { get; set; } = string.Empty;
         public string?  CategoryName { get; set; }
+        public string   Unit         { get; set; } = "pcs";
         public int      Quantity     { get; set; }
         /// <summary>Unit acquisition cost, separate from the customer-facing selling price.</summary>
         public decimal  Cost         { get; set; }
